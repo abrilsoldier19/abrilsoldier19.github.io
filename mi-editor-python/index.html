@@ -1,0 +1,292 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mi editor Python</title>
+
+<!-- Motor de Python -->
+<script src="https://cdn.jsdelivr.net/pyodide/v314.0.8/full/pyodide.js"></script>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    padding: 25px;
+    background: #160b24;
+    color: white;
+    font-family: "Century Gothic", Arial, sans-serif;
+}
+
+.contenedor {
+    max-width: 950px;
+    margin: auto;
+    padding: 25px;
+    background: #241334;
+    border: 2px solid #c000d9;
+    border-radius: 16px;
+}
+
+h1 {
+    text-align: center;
+    color: #e04cff;
+}
+
+.descripcion {
+    text-align: center;
+    color: #d4c2df;
+}
+
+#codigo {
+    width: 100%;
+    min-height: 280px;
+    padding: 18px;
+    resize: vertical;
+    background: #171923;
+    color: #98e6a5;
+    border: 1px solid #a52bc4;
+    border-radius: 10px;
+    font-family: Consolas, monospace;
+    font-size: 15px;
+    line-height: 1.6;
+    tab-size: 4;
+}
+
+.botones {
+    display: flex;
+    gap: 12px;
+    margin: 15px 0;
+    flex-wrap: wrap;
+}
+
+button {
+    padding: 12px 24px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 15px;
+    font-weight: bold;
+}
+
+.ejecutar {
+    background: #a900d5;
+    color: white;
+}
+
+.limpiar {
+    background: #49365b;
+    color: white;
+}
+
+button:disabled {
+    opacity: 0.5;
+    cursor: wait;
+}
+
+#estado {
+    color: #d9a5ed;
+    margin: 12px 0;
+}
+
+.consola {
+    background: #101319;
+    border-radius: 10px;
+    padding: 18px;
+    min-height: 150px;
+}
+
+.consola h3 {
+    margin-top: 0;
+    color: #e04cff;
+}
+
+#resultado {
+    color: #9be7a5;
+    font-family: Consolas, monospace;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.error {
+    color: #ff7777 !important;
+}
+
+@media(max-width: 550px) {
+    body {
+        padding: 10px;
+    }
+
+    .contenedor {
+        padding: 15px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="contenedor">
+
+    <h1>Mi editor Python</h1>
+
+    <p class="descripcion">
+        Escribe tu código y ejecútalo directamente
+        en el navegador.
+    </p>
+
+    <h3>Editor de código</h3>
+
+    <textarea id="codigo" spellcheck="false"># Mi primer programa Python
+
+nombre = "Mi simulador"
+velocidad = 120
+
+print("Bienvenido a", nombre)
+print("Velocidad:", velocidad, "RPM")
+
+resultado = velocidad * 2
+
+print("Resultado:", resultado)
+</textarea>
+
+    <div class="botones">
+
+        <button class="ejecutar"
+                id="btnEjecutar"
+                onclick="ejecutarCodigo()">
+            ▶ Ejecutar
+        </button>
+
+        <button class="limpiar"
+                onclick="limpiarConsola()">
+            Limpiar consola
+        </button>
+
+    </div>
+
+    <p id="estado">Cargando Python...</p>
+
+    <div class="consola">
+
+        <h3>Consola de resultados</h3>
+
+        <div id="resultado">
+            Esperando ejecución...
+        </div>
+
+    </div>
+
+</div>
+
+<script>
+
+// 1. Variable para guardar el motor Python
+let pyodide = null;
+
+// 2. Cargar Python al abrir la página
+async function iniciarPython() {
+
+    const estado = document.getElementById("estado");
+
+    try {
+
+        pyodide = await loadPyodide();
+
+        // Crear un espacio de variables persistente
+        pyodide.runPython("user_globals = {}");
+
+        estado.textContent = "Python está listo para ejecutar.";
+
+    } catch (error) {
+
+        estado.textContent = "Error al cargar Python: " + error.message;
+
+    }
+}
+
+// 3. Ejecutar el código escrito
+async function ejecutarCodigo() {
+
+    const codigo = document.getElementById("codigo").value;
+    const resultado = document.getElementById("resultado");
+    const estado = document.getElementById("estado");
+    const boton = document.getElementById("btnEjecutar");
+
+    if (!pyodide) {
+        estado.textContent = "Python todavía está cargando.";
+        return;
+    }
+
+    boton.disabled = true;
+    resultado.textContent = "";
+    resultado.classList.remove("error");
+    estado.textContent = "Ejecutando código...";
+
+    try {
+
+        // Enviar el código al motor Python
+        pyodide.globals.set("user_code", codigo);
+
+        // Capturar los resultados de print()
+        const salida = await pyodide.runPythonAsync(`
+import io
+import contextlib
+import traceback
+
+buffer = io.StringIO()
+
+try:
+    with contextlib.redirect_stdout(buffer):
+        exec(user_code, user_globals)
+
+    output = buffer.getvalue()
+
+except Exception:
+    output = buffer.getvalue()
+    output += traceback.format_exc()
+
+output
+        `);
+
+        resultado.textContent =
+            salida || "El programa terminó sin mostrar resultados.";
+
+        if (salida.includes("Traceback")) {
+            resultado.classList.add("error");
+            estado.textContent = "El programa terminó con un error.";
+        } else {
+            estado.textContent = "Ejecución finalizada.";
+        }
+
+    } catch (error) {
+
+        resultado.textContent = error.message;
+        resultado.classList.add("error");
+        estado.textContent = "Error de ejecución.";
+
+    }
+
+    boton.disabled = false;
+}
+
+// 4. Limpiar la consola
+function limpiarConsola() {
+
+    document.getElementById("resultado").textContent = "";
+    document.getElementById("estado").textContent =
+        "Consola limpia.";
+
+}
+
+// 5. Iniciar el motor
+iniciarPython();
+
+</script>
+
+</body>
+</html>
+
