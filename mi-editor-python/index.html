@@ -18,6 +18,7 @@
       --neon-pink: #e024ff;
       --neon-purple: #9d24ff;
       --neon-green: #4af626;
+      --neon-cyan: #00f0ff;
       --text-main: #f3e8ff;
       --text-muted: #b8a3cc;
       --btn-secondary: #3b3547;
@@ -37,7 +38,7 @@
 
     .container {
       width: 100%;
-      max-width: 960px;
+      max-width: 1020px;
       background: linear-gradient(180deg, #1f0c2e 0%, #14081f 100%);
       border: 1.5px solid var(--neon-pink);
       border-radius: 16px;
@@ -45,7 +46,7 @@
       box-shadow: 0 0 25px rgba(224, 36, 255, 0.15);
     }
 
-    header { text-align: center; margin-bottom: 24px; }
+    header { text-align: center; margin-bottom: 22px; }
     header h1 { color: var(--neon-pink); font-size: 2rem; margin-bottom: 6px; }
     header p { color: var(--text-muted); font-size: 0.95rem; }
 
@@ -96,10 +97,7 @@
       transition: background 0.15s, color 0.15s;
     }
 
-    .tab:hover {
-      background-color: #271f38;
-      color: var(--text-main);
-    }
+    .tab:hover { background-color: #271f38; color: var(--text-main); }
 
     .tab.active {
       background-color: var(--bg-panel);
@@ -132,9 +130,7 @@
       cursor: pointer;
     }
 
-    .btn-new-tab:hover {
-      background-color: rgba(224, 36, 255, 0.28);
-    }
+    .btn-new-tab:hover { background-color: rgba(224, 36, 255, 0.28); }
 
     /* Estilos personalizados de CodeMirror */
     .editor-wrapper {
@@ -170,7 +166,7 @@
 
     .controls {
       display: flex;
-      gap: 12px;
+      gap: 10px;
       align-items: center;
       margin-bottom: 12px;
       flex-wrap: wrap;
@@ -179,8 +175,8 @@
     button.action-btn {
       border: none;
       border-radius: 8px;
-      padding: 10px 18px;
-      font-size: 0.95rem;
+      padding: 9px 15px;
+      font-size: 0.9rem;
       font-weight: 600;
       cursor: pointer;
       transition: transform 0.1s, opacity 0.2s;
@@ -195,10 +191,20 @@
       box-shadow: 0 0 12px rgba(212, 20, 255, 0.4);
     }
 
-    .btn-clear {
+    .btn-secondary {
       background-color: var(--btn-secondary);
       color: var(--text-main);
     }
+
+    .btn-secondary:hover:not(:disabled) { background-color: #4b4359; }
+
+    .btn-outline {
+      background-color: transparent;
+      border: 1px solid rgba(224, 36, 255, 0.5) !important;
+      color: var(--text-main);
+    }
+
+    .btn-outline:hover { background-color: rgba(224, 36, 255, 0.15); }
 
     .save-indicator {
       margin-left: auto;
@@ -213,36 +219,73 @@
       min-height: 20px;
     }
 
-    .console-box {
+    /* Paneles inferiores: Consola + Gráficas/Lienzo */
+    .output-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+
+    .output-grid.with-visual {
+      grid-template-columns: 1fr 1fr;
+    }
+
+    @media (max-width: 780px) {
+      .output-grid.with-visual { grid-template-columns: 1fr; }
+    }
+
+    .console-box, .visual-box {
       background-color: var(--bg-panel);
       border-radius: 10px;
       padding: 16px 20px;
-      min-height: 140px;
-      border: 1px solid rgba(255, 255, 255, 0.06);
+      min-height: 150px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
     }
 
-    .console-box h3 {
+    .console-box h3, .visual-box h3 {
       color: var(--neon-pink);
       font-size: 1rem;
       margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
     }
 
     #output {
       font-family: 'Consolas', monospace;
-      font-size: 0.95rem;
+      font-size: 0.92rem;
       color: var(--neon-green);
       white-space: pre-wrap;
       line-height: 1.45;
+      max-height: 320px;
+      overflow-y: auto;
     }
 
     .error-text { color: #ff5577 !important; }
+
+    .visual-box { display: none; flex-direction: column; align-items: center; }
+    .visual-box.active { display: flex; }
+
+    #plot-container img {
+      max-width: 100%;
+      border-radius: 8px;
+      border: 1px solid rgba(224, 36, 255, 0.35);
+      margin-bottom: 10px;
+    }
+
+    #turtle-canvas {
+      background-color: #0b0d13;
+      border: 1px solid var(--neon-cyan);
+      border-radius: 8px;
+      max-width: 100%;
+    }
   </style>
 </head>
 <body>
   <div class="container">
     <header>
       <h1>Mi editor Python</h1>
-      <p>Escribe tu código y ejecútalo directamente en el navegador.</p>
+      <p>Escribe tu código, grafica datos y dibuja directamente en el navegador.</p>
     </header>
 
     <div class="section-title">
@@ -257,17 +300,33 @@
       <textarea id="code-editor"></textarea>
     </div>
 
+    <!-- Herramientas de programación (Etapa 5) -->
     <div class="controls">
       <button id="run-btn" class="action-btn btn-run" disabled>⏳ Cargando Python...</button>
-      <button id="clear-btn" class="action-btn btn-clear">Limpiar consola</button>
+      <button id="clear-btn" class="action-btn btn-secondary">Limpiar consola</button>
+      <button id="download-btn" class="action-btn btn-outline" title="Descargar archivo .py actual">⬇ Descargar .py</button>
+      <button id="reset-env-btn" class="action-btn btn-outline" title="Reiniciar memoria y librerías de Python">🔄 Reiniciar entorno</button>
+      <button id="restore-samples-btn" class="action-btn btn-outline" title="Restaurar archivos de ejemplo">📂 Ejemplos</button>
       <span id="save-indicator" class="save-indicator">✓ Guardado localmente</span>
     </div>
 
     <div id="status" class="status">Inicializando entorno Pyodide...</div>
 
-    <div class="console-box">
-      <h3>Consola de resultados</h3>
-      <pre id="output"></pre>
+    <!-- Consola y salida visual (Etapa 4) -->
+    <div id="output-grid" class="output-grid">
+      <div class="console-box">
+        <h3>Consola de resultados</h3>
+        <pre id="output"></pre>
+      </div>
+
+      <div id="visual-box" class="visual-box">
+        <h3 style="width: 100%;">
+          <span>Salida gráfica</span>
+          <button id="clear-visual-btn" class="action-btn btn-secondary" style="padding: 4px 10px; font-size: 0.78rem;">Cerrar gráfico</button>
+        </h3>
+        <div id="plot-container"></div>
+        <canvas id="turtle-canvas" width="420" height="320" style="display: none;"></canvas>
+      </div>
     </div>
   </div>
 
@@ -282,14 +341,15 @@
 
   <script>
     // ==========================================
-    // 1. GESTIÓN DE MÚLTIPLES ARCHIVOS (.py)
+    // 1. ARCHIVOS POR DEFECTO Y STORAGE
     // ==========================================
-    const STORAGE_KEY = "mi_editor_python_files_v1";
-    const ACTIVE_KEY = "mi_editor_python_active_v1";
+    const STORAGE_KEY = "mi_editor_python_files_v2";
+    const ACTIVE_KEY = "mi_editor_python_active_v2";
 
     const DEFAULT_FILES = {
-      "main.py": `import calculos\n\nnombre = "Mi simulador"\nvelocidad = 120\n\nprint("Bienvenido a", nombre)\nprint("Velocidad:", velocidad, "RPM")\nprint("Velocidad angular (rad/s):", round(calculos.rpm_a_rad_s(velocidad), 2))`,
-      "calculos.py": `import math\n\ndef rpm_a_rad_s(rpm):\n    return (rpm * 2 * math.pi) / 60\n`
+      "main.py": `import math\n\nnombre = "Mi simulador"\nvelocidad = 120\nomega = (velocidad * 2 * math.pi) / 60\n\nprint("Bienvenido a", nombre)\nprint("Velocidad:", velocidad, "RPM")\nprint("Velocidad angular:", round(omega, 2), "rad/s")\n`,
+      "grafica.py": `import numpy as np\nimport matplotlib.pyplot as plt\n\n# Simulación de movimiento armónico simple\nt = np.linspace(0, 2 * np.pi, 200)\ny = np.sin(2 * t) * np.exp(-0.2 * t)\n\nplt.figure(figsize=(6, 4))\nplt.plot(t, y, color="#e024ff", linewidth=2.5, label="Amortiguamiento")\nplt.title("Respuesta del sistema mecánico", color="white")\nplt.xlabel("Tiempo (s)", color="white")\nplt.ylabel("Amplitud", color="white")\nplt.grid(True, alpha=0.25)\nplt.legend()\nplt.show()\n`,
+      "dibujo_turtle.py": `import turtle\n\nt = turtle.Turtle()\nt.speed(5)\nt.pensize(2)\n\ncolores = ["#e024ff", "#00f0ff", "#4af626", "#ffbe0b"]\n\nfor i in range(36):\n    t.color(colores[i % len(colores)])\n    for _ in range(4):\n        t.forward(90)\n        t.right(90)\n    t.right(10)\n\nprint("¡Dibujo Turtle completado!")\n`
     };
 
     let files = JSON.parse(localStorage.getItem(STORAGE_KEY)) || { ...DEFAULT_FILES };
@@ -327,7 +387,6 @@
         label.textContent = filename;
         tab.appendChild(label);
 
-        // Cambiar de pestaña
         tab.addEventListener("click", () => {
           if (activeFile !== filename) {
             files[activeFile] = editor.getValue();
@@ -338,7 +397,6 @@
           }
         });
 
-        // Renombrar con doble clic
         tab.addEventListener("dblclick", () => {
           const nuevo = prompt("Nuevo nombre para el archivo:", filename);
           if (!nuevo || nuevo === filename) return;
@@ -355,7 +413,6 @@
           renderTabs();
         });
 
-        // Botón cerrar/eliminar archivo (si hay más de 1)
         if (Object.keys(files).length > 1) {
           const closeBtn = document.createElement("span");
           closeBtn.className = "tab-close";
@@ -379,7 +436,6 @@
         tabsBar.appendChild(tab);
       });
 
-      // Botón + Nuevo archivo
       const newBtn = document.createElement("button");
       newBtn.className = "btn-new-tab";
       newBtn.textContent = "+ Nuevo .py";
@@ -401,6 +457,10 @@
         editor.focus();
       });
       tabsBar.appendChild(newBtn);
+
+      if (pyodide) {
+        runBtn.textContent = "▶ Ejecutar " + activeFile;
+      }
     }
 
     // ==========================================
@@ -413,7 +473,7 @@
       "not", "or", "pass", "raise", "return", "try", "while", "with", "yield",
       "print()", "len()", "range()", "input()", "int()", "float()", "str()",
       "list()", "dict()", "set()", "tuple()", "sum()", "max()", "min()", "abs()",
-      "round()", "enumerate()", "zip()", "math", "numpy", "matplotlib.pyplot"
+      "round()", "enumerate()", "zip()", "math", "numpy", "matplotlib.pyplot", "turtle"
     ];
 
     function pythonHint(cm) {
@@ -455,7 +515,6 @@
     editor.setValue(files[activeFile]);
     renderTabs();
 
-    // Guardar cambios al escribir
     editor.on("change", () => {
       files[activeFile] = editor.getValue();
       saveIndicator.textContent = "Guardando...";
@@ -470,23 +529,223 @@
     });
 
     // ==========================================
-    // 3. MOTOR PYODIDE Y EJECUCIÓN MULTI-ARCHIVO
+    // 3. MOTOR PYODIDE, MATPLOTLIB Y TURTLE
     // ==========================================
     let pyodide = null;
     const runBtn = document.getElementById("run-btn");
     const clearBtn = document.getElementById("clear-btn");
+    const downloadBtn = document.getElementById("download-btn");
+    const resetEnvBtn = document.getElementById("reset-env-btn");
+    const restoreSamplesBtn = document.getElementById("restore-samples-btn");
     const statusEl = document.getElementById("status");
     const outputEl = document.getElementById("output");
+    const outputGrid = document.getElementById("output-grid");
+    const visualBox = document.getElementById("visual-box");
+    const plotContainer = document.getElementById("plot-container");
+    const turtleCanvas = document.getElementById("turtle-canvas");
+    const clearVisualBtn = document.getElementById("clear-visual-btn");
+
+    // Bridge JS para dibujar Turtle en HTML5 Canvas
+    window._turtleBridge = {
+      commands: [],
+      reset() {
+        this.commands = [];
+        const ctx = turtleCanvas.getContext("2d");
+        ctx.clearRect(0, 0, turtleCanvas.width, turtleCanvas.height);
+      },
+      push(cmd) {
+        this.commands.push(cmd);
+      },
+      render() {
+        if (this.commands.length === 0) return;
+        outputGrid.classList.add("with-visual");
+        visualBox.classList.add("active");
+        turtleCanvas.style.display = "block";
+
+        const ctx = turtleCanvas.getContext("2d");
+        const cx = turtleCanvas.width / 2;
+        const cy = turtleCanvas.height / 2;
+        ctx.clearRect(0, 0, turtleCanvas.width, turtleCanvas.height);
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+
+        for (const cmd of this.commands) {
+          if (cmd.type === "line") {
+            ctx.beginPath();
+            ctx.strokeStyle = cmd.color;
+            ctx.lineWidth = cmd.width;
+            ctx.moveTo(cx + cmd.x1, cy - cmd.y1);
+            ctx.lineTo(cx + cmd.x2, cy - cmd.y2);
+            ctx.stroke();
+          } else if (cmd.type === "dot") {
+            ctx.beginPath();
+            ctx.fillStyle = cmd.color;
+            ctx.arc(cx + cmd.x, cy - cmd.y, cmd.size / 2, 0, Math.PI * 2);
+            ctx.fill();
+          } else if (cmd.type === "clear") {
+            ctx.clearRect(0, 0, turtleCanvas.width, turtleCanvas.height);
+          }
+        }
+      }
+    };
+
+    // Callback desde Python para mostrar figuras de Matplotlib
+    window._renderMatplotlibPlot = function(base64Img) {
+      outputGrid.classList.add("with-visual");
+      visualBox.classList.add("active");
+      const img = document.createElement("img");
+      img.src = "data:image/png;base64," + base64Img;
+      plotContainer.appendChild(img);
+    };
+
+    const TURTLE_MODULE_CODE = `
+import math
+import js
+
+class Turtle:
+    def __init__(self):
+        self.x = 0.0
+        self.y = 0.0
+        self.angle = 0.0
+        self.pen = True
+        self._color = "#e024ff"
+        self._width = 2
+
+    def forward(self, dist):
+        rad = math.radians(self.angle)
+        nx = self.x + dist * math.cos(rad)
+        ny = self.y + dist * math.sin(rad)
+        if self.pen:
+            js._turtleBridge.push(js.Object.fromEntries([
+                ["type", "line"], ["x1", self.x], ["y1", self.y],
+                ["x2", nx], ["y2", ny], ["color", self._color], ["width", self._width]
+            ]))
+        self.x, self.y = nx, ny
+
+    fd = forward
+
+    def backward(self, dist):
+        self.forward(-dist)
+
+    bk = backward
+    back = backward
+
+    def right(self, deg):
+        self.angle = (self.angle - deg) % 360
+
+    rt = right
+
+    def left(self, deg):
+        self.angle = (self.angle + deg) % 360
+
+    lt = left
+
+    def goto(self, x, y=None):
+        if y is None and isinstance(x, (tuple, list)):
+            x, y = x[0], x[1]
+        if self.pen:
+            js._turtleBridge.push(js.Object.fromEntries([
+                ["type", "line"], ["x1", self.x], ["y1", self.y],
+                ["x2", float(x)], ["y2", float(y)], ["color", self._color], ["width", self._width]
+            ]))
+        self.x, self.y = float(x), float(y)
+
+    setpos = goto
+    setposition = goto
+
+    def penup(self):
+        self.pen = False
+
+    pu = penup
+    up = penup
+
+    def pendown(self):
+        self.pen = True
+
+    pd = pendown
+    down = pendown
+
+    def color(self, c):
+        self._color = str(c)
+
+    pencolor = color
+
+    def pensize(self, w):
+        self._width = float(w)
+
+    width = pensize
+
+    def circle(self, radius, extent=360, steps=48):
+        step_angle = extent / steps
+        step_len = 2 * math.pi * abs(radius) * (abs(extent) / 360) / steps
+        turn = self.left if radius >= 0 else self.right
+        for _ in range(steps):
+            self.forward(step_len)
+            turn(step_angle)
+
+    def dot(self, size=5, color=None):
+        js._turtleBridge.push(js.Object.fromEntries([
+            ["type", "dot"], ["x", self.x], ["y", self.y],
+            ["size", size], ["color", color or self._color]
+        ]))
+
+    def speed(self, s):
+        pass
+
+    def clear(self):
+        js._turtleBridge.push(js.Object.fromEntries([["type", "clear"]]))
+
+_default_turtle = None
+def _get_t():
+    global _default_turtle
+    if _default_turtle is None:
+        _default_turtle = Turtle()
+    return _default_turtle
+
+def forward(d): _get_t().forward(d)
+def backward(d): _get_t().backward(d)
+def right(a): _get_t().right(a)
+def left(a): _get_t().left(a)
+def goto(x, y=None): _get_t().goto(x, y)
+def penup(): _get_t().penup()
+def pendown(): _get_t().pendown()
+def color(c): _get_t().color(c)
+def pensize(w): _get_t().pensize(w)
+def circle(r, extent=360): _get_t().circle(r, extent)
+def speed(s): pass
+def done(): pass
+`;
+
+    async function setupPythonEnvironment() {
+      pyodide.FS.writeFile("turtle.py", TURTLE_MODULE_CODE);
+      await pyodide.runPythonAsync(`
+import sys
+if "" not in sys.path:
+    sys.path.insert(0, "")
+`);
+    }
 
     async function initPyodide() {
       try {
+        runBtn.disabled = true;
+        runBtn.textContent = "⏳ Cargando Python...";
+        statusEl.textContent = "Inicializando motor Pyodide...";
         pyodide = await loadPyodide();
+        await setupPythonEnvironment();
         runBtn.disabled = false;
         runBtn.textContent = "▶ Ejecutar " + activeFile;
-        statusEl.textContent = "Entorno Python listo.";
+        statusEl.textContent = "Entorno Python listo (soporta NumPy, Matplotlib y Turtle).";
       } catch (err) {
         statusEl.textContent = "Error al cargar Python: " + err.message;
       }
+    }
+
+    function clearVisualOutput() {
+      plotContainer.innerHTML = "";
+      turtleCanvas.style.display = "none";
+      window._turtleBridge.reset();
+      visualBox.classList.remove("active");
+      outputGrid.classList.remove("with-visual");
     }
 
     async function runPython() {
@@ -496,18 +755,47 @@
 
       outputEl.classList.remove("error-text");
       outputEl.textContent = "";
+      clearVisualOutput();
+
+      const code = files[activeFile];
       statusEl.textContent = `Ejecutando ${activeFile}...`;
 
       try {
-        // Sincronizar todos los archivos .py en el sistema de archivos virtual de Pyodide
+        // Cargar paquetes automáticamente si el código importa numpy o matplotlib
+        if (/\b(matplotlib|numpy)\b/.test(code)) {
+          statusEl.textContent = "Cargando librerías científicas (NumPy / Matplotlib)...";
+          await pyodide.loadPackagesFromImports(code);
+
+          // Configurar backend Agg de Matplotlib en tema oscuro y parchear plt.show()
+          await pyodide.runPythonAsync(`
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+import io, base64, js
+
+plt.style.use("dark_background")
+
+def _custom_show(*args, **kwargs):
+    buf = io.BytesIO()
+    plt.savefig(buf, format="png", bbox_inches="tight", dpi=130, facecolor="#13161f")
+    buf.seek(0)
+    img_b64 = base64.b64encode(buf.read()).decode("utf-8")
+    js._renderMatplotlibPlot(img_b64)
+    plt.close("all")
+
+plt.show = _custom_show
+`);
+        }
+
+        // Sincronizar archivos del proyecto
+        pyodide.FS.writeFile("turtle.py", TURTLE_MODULE_CODE);
         for (const [fname, content] of Object.entries(files)) {
           pyodide.FS.writeFile(fname, content);
         }
 
-        // Limpiar caché de módulos importados por si editaste otro archivo
         await pyodide.runPythonAsync(`
 import importlib, sys
-for mod_name in ${JSON.stringify(Object.keys(files).map(f => f.replace(".py", "")))}:
+for mod_name in ${JSON.stringify([...Object.keys(files).map(f => f.replace(".py", "")), "turtle"])}:
     if mod_name in sys.modules:
         importlib.reload(sys.modules[mod_name])
 `);
@@ -522,7 +810,8 @@ for mod_name in ${JSON.stringify(Object.keys(files).map(f => f.replace(".py", ""
           }
         });
 
-        await pyodide.runPythonAsync(files[activeFile]);
+        await pyodide.runPythonAsync(code);
+        window._turtleBridge.render();
         statusEl.textContent = `Ejecución de ${activeFile} finalizada.`;
       } catch (err) {
         outputEl.classList.add("error-text");
@@ -531,21 +820,48 @@ for mod_name in ${JSON.stringify(Object.keys(files).map(f => f.replace(".py", ""
       }
     }
 
-    // Actualizar texto del botón Ejecutar cuando cambias de archivo
-    const originalRenderTabs = renderTabs;
-    renderTabs = function() {
-      originalRenderTabs();
-      if (pyodide) {
-        runBtn.textContent = "▶ Ejecutar " + activeFile;
-      }
-    };
-    renderTabs();
-
+    // ==========================================
+    // 4. EVENTOS DE HERRAMIENTAS
+    // ==========================================
     runBtn.addEventListener("click", runPython);
+
     clearBtn.addEventListener("click", () => {
       outputEl.textContent = "";
       outputEl.classList.remove("error-text");
       statusEl.textContent = "Consola limpia.";
+    });
+
+    clearVisualBtn.addEventListener("click", clearVisualOutput);
+
+    downloadBtn.addEventListener("click", () => {
+      const content = editor.getValue();
+      const blob = new Blob([content], { type: "text/x-python;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = activeFile;
+      a.click();
+      URL.revokeObjectURL(url);
+      statusEl.textContent = `Archivo ${activeFile} descargado.`;
+    });
+
+    resetEnvBtn.addEventListener("click", async () => {
+      outputEl.textContent = "";
+      outputEl.classList.remove("error-text");
+      clearVisualOutput();
+      await initPyodide();
+      statusEl.textContent = "Entorno Python reiniciado desde cero.";
+    });
+
+    restoreSamplesBtn.addEventListener("click", () => {
+      if (confirm("¿Deseas restaurar los archivos de ejemplo (main.py, grafica.py, dibujo_turtle.py)?")) {
+        files = { ...DEFAULT_FILES };
+        activeFile = "main.py";
+        editor.setValue(files[activeFile]);
+        persistFiles();
+        renderTabs();
+        statusEl.textContent = "Archivos de ejemplo restaurados.";
+      }
     });
 
     initPyodide();
