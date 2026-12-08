@@ -56,6 +56,8 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
     }
 
     .shortcut-hint {
@@ -64,16 +66,86 @@
       color: var(--text-muted);
     }
 
+    /* Barra de pestañas de archivos */
+    .tabs-bar {
+      display: flex;
+      align-items: center;
+      background-color: #0e1017;
+      border: 1.5px solid rgba(224, 36, 255, 0.45);
+      border-bottom: none;
+      border-radius: 10px 10px 0 0;
+      padding: 6px 8px 0 8px;
+      gap: 6px;
+      overflow-x: auto;
+    }
+
+    .tab {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background-color: #1c1729;
+      color: var(--text-muted);
+      padding: 7px 12px;
+      border-radius: 8px 8px 0 0;
+      font-family: 'Consolas', monospace;
+      font-size: 0.88rem;
+      cursor: pointer;
+      border: 1px solid transparent;
+      border-bottom: none;
+      user-select: none;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .tab:hover {
+      background-color: #271f38;
+      color: var(--text-main);
+    }
+
+    .tab.active {
+      background-color: var(--bg-panel);
+      color: var(--neon-pink);
+      font-weight: 700;
+      border-color: rgba(224, 36, 255, 0.45);
+    }
+
+    .tab-close {
+      font-size: 1rem;
+      line-height: 1;
+      color: #8b799e;
+      border-radius: 4px;
+      padding: 0 4px;
+    }
+
+    .tab-close:hover {
+      background-color: rgba(255, 85, 119, 0.2);
+      color: #ff5577;
+    }
+
+    .btn-new-tab {
+      background-color: rgba(224, 36, 255, 0.15);
+      color: var(--neon-pink);
+      border: 1px dashed rgba(224, 36, 255, 0.5);
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-size: 0.82rem;
+      margin-bottom: 4px;
+      cursor: pointer;
+    }
+
+    .btn-new-tab:hover {
+      background-color: rgba(224, 36, 255, 0.28);
+    }
+
     /* Estilos personalizados de CodeMirror */
     .editor-wrapper {
       border: 1.5px solid rgba(224, 36, 255, 0.45);
-      border-radius: 10px;
+      border-radius: 0 0 10px 10px;
       overflow: hidden;
       margin-bottom: 16px;
     }
 
     .CodeMirror {
-      height: 300px;
+      height: 310px;
       font-family: 'Fira Code', 'Consolas', monospace;
       font-size: 14.5px;
       line-height: 1.5;
@@ -101,9 +173,10 @@
       gap: 12px;
       align-items: center;
       margin-bottom: 12px;
+      flex-wrap: wrap;
     }
 
-    button {
+    button.action-btn {
       border: none;
       border-radius: 8px;
       padding: 10px 18px;
@@ -113,8 +186,8 @@
       transition: transform 0.1s, opacity 0.2s;
     }
 
-    button:active { transform: scale(0.98); }
-    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    button.action-btn:active { transform: scale(0.98); }
+    button.action-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
     .btn-run {
       background: linear-gradient(90deg, #d414ff, #9b1dff);
@@ -125,6 +198,12 @@
     .btn-clear {
       background-color: var(--btn-secondary);
       color: var(--text-main);
+    }
+
+    .save-indicator {
+      margin-left: auto;
+      font-size: 0.82rem;
+      color: #6ee7b7;
     }
 
     .status {
@@ -167,24 +246,21 @@
     </header>
 
     <div class="section-title">
-      <span>Editor de código</span>
-      <span class="shortcut-hint">Ctrl + Espacio: Autocompletar | Ctrl + Enter: Ejecutar</span>
+      <span>Archivos del proyecto</span>
+      <span class="shortcut-hint">Doble clic en pestaña: Renombrar | Ctrl + Enter: Ejecutar</span>
     </div>
 
+    <!-- Barra de pestañas -->
+    <div id="tabs-bar" class="tabs-bar"></div>
+
     <div class="editor-wrapper">
-      <textarea id="code-editor">nombre = "Mi simulador"
-velocidad = 120
-
-print("Bienvenido a", nombre)
-print("Velocidad:", velocidad, "RPM")
-
-resultado = velocidad * 2
-print("Resultado:", resultado)</textarea>
+      <textarea id="code-editor"></textarea>
     </div>
 
     <div class="controls">
-      <button id="run-btn" class="btn-run" disabled>⏳ Cargando Python...</button>
-      <button id="clear-btn" class="btn-clear">Limpiar consola</button>
+      <button id="run-btn" class="action-btn btn-run" disabled>⏳ Cargando Python...</button>
+      <button id="clear-btn" class="action-btn btn-clear">Limpiar consola</button>
+      <span id="save-indicator" class="save-indicator">✓ Guardado localmente</span>
     </div>
 
     <div id="status" class="status">Inicializando entorno Pyodide...</div>
@@ -205,7 +281,131 @@ print("Resultado:", resultado)</textarea>
   <script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
 
   <script>
-    // 1. Autocompletado básico para Python
+    // ==========================================
+    // 1. GESTIÓN DE MÚLTIPLES ARCHIVOS (.py)
+    // ==========================================
+    const STORAGE_KEY = "mi_editor_python_files_v1";
+    const ACTIVE_KEY = "mi_editor_python_active_v1";
+
+    const DEFAULT_FILES = {
+      "main.py": `import calculos\n\nnombre = "Mi simulador"\nvelocidad = 120\n\nprint("Bienvenido a", nombre)\nprint("Velocidad:", velocidad, "RPM")\nprint("Velocidad angular (rad/s):", round(calculos.rpm_a_rad_s(velocidad), 2))`,
+      "calculos.py": `import math\n\ndef rpm_a_rad_s(rpm):\n    return (rpm * 2 * math.pi) / 60\n`
+    };
+
+    let files = JSON.parse(localStorage.getItem(STORAGE_KEY)) || { ...DEFAULT_FILES };
+    let activeFile = localStorage.getItem(ACTIVE_KEY);
+    if (!activeFile || !files[activeFile]) {
+      activeFile = Object.keys(files)[0];
+    }
+
+    const tabsBar = document.getElementById("tabs-bar");
+    const saveIndicator = document.getElementById("save-indicator");
+    let saveTimeout = null;
+
+    function persistFiles() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(files));
+      localStorage.setItem(ACTIVE_KEY, activeFile);
+      saveIndicator.textContent = "✓ Guardado localmente";
+    }
+
+    function normalizeFileName(rawName) {
+      let clean = rawName.trim().replace(/[^a-zA-Z0-9_-]/g, "_");
+      if (!clean) return null;
+      if (!clean.endsWith(".py")) clean += ".py";
+      return clean;
+    }
+
+    function renderTabs() {
+      tabsBar.innerHTML = "";
+
+      Object.keys(files).forEach((filename) => {
+        const tab = document.createElement("div");
+        tab.className = "tab" + (filename === activeFile ? " active" : "");
+        tab.title = "Clic para abrir | Doble clic para renombrar";
+
+        const label = document.createElement("span");
+        label.textContent = filename;
+        tab.appendChild(label);
+
+        // Cambiar de pestaña
+        tab.addEventListener("click", () => {
+          if (activeFile !== filename) {
+            files[activeFile] = editor.getValue();
+            activeFile = filename;
+            editor.setValue(files[activeFile]);
+            persistFiles();
+            renderTabs();
+          }
+        });
+
+        // Renombrar con doble clic
+        tab.addEventListener("dblclick", () => {
+          const nuevo = prompt("Nuevo nombre para el archivo:", filename);
+          if (!nuevo || nuevo === filename) return;
+          const validName = normalizeFileName(nuevo);
+          if (!validName) return;
+          if (files[validName]) {
+            alert("Ya existe un archivo con ese nombre.");
+            return;
+          }
+          files[validName] = files[filename];
+          delete files[filename];
+          activeFile = validName;
+          persistFiles();
+          renderTabs();
+        });
+
+        // Botón cerrar/eliminar archivo (si hay más de 1)
+        if (Object.keys(files).length > 1) {
+          const closeBtn = document.createElement("span");
+          closeBtn.className = "tab-close";
+          closeBtn.textContent = "×";
+          closeBtn.title = "Eliminar archivo";
+          closeBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            if (confirm(`¿Eliminar "${filename}"?`)) {
+              delete files[filename];
+              if (activeFile === filename) {
+                activeFile = Object.keys(files)[0];
+                editor.setValue(files[activeFile]);
+              }
+              persistFiles();
+              renderTabs();
+            }
+          });
+          tab.appendChild(closeBtn);
+        }
+
+        tabsBar.appendChild(tab);
+      });
+
+      // Botón + Nuevo archivo
+      const newBtn = document.createElement("button");
+      newBtn.className = "btn-new-tab";
+      newBtn.textContent = "+ Nuevo .py";
+      newBtn.addEventListener("click", () => {
+        const nombre = prompt("Nombre del nuevo archivo (ej. engranajes.py):");
+        if (!nombre) return;
+        const validName = normalizeFileName(nombre);
+        if (!validName) return;
+        if (files[validName]) {
+          alert("Ese archivo ya existe.");
+          return;
+        }
+        files[activeFile] = editor.getValue();
+        files[validName] = `# Archivo: ${validName}\n\n`;
+        activeFile = validName;
+        editor.setValue(files[activeFile]);
+        persistFiles();
+        renderTabs();
+        editor.focus();
+      });
+      tabsBar.appendChild(newBtn);
+    }
+
+    // ==========================================
+    // 2. AUTOCOMPLETADO Y CODEMIRROR
+    // ==========================================
     const PYTHON_WORDS = [
       "False", "None", "True", "and", "as", "assert", "async", "await", "break",
       "class", "continue", "def", "del", "elif", "else", "except", "finally",
@@ -225,9 +425,9 @@ print("Resultado:", resultado)</textarea>
 
       if (!word || !/^[a-zA-Z_][\w.]*$/.test(word)) return null;
 
-      // Incluir variables definidas en el mismo documento
       const docWords = Array.from(new Set(cm.getValue().match(/[a-zA-Z_]\w*/g) || []));
-      const pool = Array.from(new Set([...PYTHON_WORDS, ...docWords]));
+      const moduleNames = Object.keys(files).map(f => f.replace(".py", ""));
+      const pool = Array.from(new Set([...PYTHON_WORDS, ...docWords, ...moduleNames]));
 
       const list = pool.filter(item => item.startsWith(word) && item !== word);
       return {
@@ -237,7 +437,6 @@ print("Resultado:", resultado)</textarea>
       };
     }
 
-    // 2. Inicializar CodeMirror
     const editor = CodeMirror.fromTextArea(document.getElementById("code-editor"), {
       mode: "python",
       theme: "dracula",
@@ -253,14 +452,26 @@ print("Resultado:", resultado)</textarea>
       }
     });
 
-    // Disparar autocompletado automáticamente mientras se escribe
+    editor.setValue(files[activeFile]);
+    renderTabs();
+
+    // Guardar cambios al escribir
+    editor.on("change", () => {
+      files[activeFile] = editor.getValue();
+      saveIndicator.textContent = "Guardando...";
+      clearTimeout(saveTimeout);
+      saveTimeout = setTimeout(persistFiles, 350);
+    });
+
     editor.on("inputRead", (cm, change) => {
       if (change.origin === "+input" && /[a-zA-Z_]/.test(change.text[0])) {
         cm.showHint({ hint: pythonHint, completeSingle: false });
       }
     });
 
-    // 3. Inicializar Pyodide
+    // ==========================================
+    // 3. MOTOR PYODIDE Y EJECUCIÓN MULTI-ARCHIVO
+    // ==========================================
     let pyodide = null;
     const runBtn = document.getElementById("run-btn");
     const clearBtn = document.getElementById("clear-btn");
@@ -271,7 +482,7 @@ print("Resultado:", resultado)</textarea>
       try {
         pyodide = await loadPyodide();
         runBtn.disabled = false;
-        runBtn.textContent = "▶ Ejecutar";
+        runBtn.textContent = "▶ Ejecutar " + activeFile;
         statusEl.textContent = "Entorno Python listo.";
       } catch (err) {
         statusEl.textContent = "Error al cargar Python: " + err.message;
@@ -280,13 +491,27 @@ print("Resultado:", resultado)</textarea>
 
     async function runPython() {
       if (!pyodide) return;
+      files[activeFile] = editor.getValue();
+      persistFiles();
+
       outputEl.classList.remove("error-text");
       outputEl.textContent = "";
-      statusEl.textContent = "Ejecutando...";
-
-      const code = editor.getValue();
+      statusEl.textContent = `Ejecutando ${activeFile}...`;
 
       try {
+        // Sincronizar todos los archivos .py en el sistema de archivos virtual de Pyodide
+        for (const [fname, content] of Object.entries(files)) {
+          pyodide.FS.writeFile(fname, content);
+        }
+
+        // Limpiar caché de módulos importados por si editaste otro archivo
+        await pyodide.runPythonAsync(`
+import importlib, sys
+for mod_name in ${JSON.stringify(Object.keys(files).map(f => f.replace(".py", "")))}:
+    if mod_name in sys.modules:
+        importlib.reload(sys.modules[mod_name])
+`);
+
         pyodide.setStdout({
           batched: (text) => { outputEl.textContent += text + "\n"; }
         });
@@ -297,14 +522,24 @@ print("Resultado:", resultado)</textarea>
           }
         });
 
-        await pyodide.runPythonAsync(code);
-        statusEl.textContent = "Ejecución finalizada.";
+        await pyodide.runPythonAsync(files[activeFile]);
+        statusEl.textContent = `Ejecución de ${activeFile} finalizada.`;
       } catch (err) {
         outputEl.classList.add("error-text");
         outputEl.textContent += err.message;
         statusEl.textContent = "Ejecución finalizada con errores.";
       }
     }
+
+    // Actualizar texto del botón Ejecutar cuando cambias de archivo
+    const originalRenderTabs = renderTabs;
+    renderTabs = function() {
+      originalRenderTabs();
+      if (pyodide) {
+        runBtn.textContent = "▶ Ejecutar " + activeFile;
+      }
+    };
+    renderTabs();
 
     runBtn.addEventListener("click", runPython);
     clearBtn.addEventListener("click", () => {
