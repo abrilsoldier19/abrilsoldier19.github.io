@@ -1,292 +1,319 @@
-
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Mi editor Python</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mi editor Python</title>
 
-<!-- Motor de Python -->
-<script src="https://cdn.jsdelivr.net/pyodide/v314.0.8/full/pyodide.js"></script>
+  <!-- CodeMirror CSS y tema oscuro -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/theme/dracula.min.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/hint/show-hint.min.css" />
 
-<style>
-* {
-    box-sizing: border-box;
-}
+  <style>
+    :root {
+      --bg-outer: #0d0714;
+      --bg-card: #1a0b26;
+      --bg-panel: #13161f;
+      --neon-pink: #e024ff;
+      --neon-purple: #9d24ff;
+      --neon-green: #4af626;
+      --text-main: #f3e8ff;
+      --text-muted: #b8a3cc;
+      --btn-secondary: #3b3547;
+    }
 
-body {
-    margin: 0;
-    padding: 25px;
-    background: #160b24;
-    color: white;
-    font-family: "Century Gothic", Arial, sans-serif;
-}
+    * { box-sizing: border-box; margin: 0; padding: 0; }
 
-.contenedor {
-    max-width: 950px;
-    margin: auto;
-    padding: 25px;
-    background: #241334;
-    border: 2px solid #c000d9;
-    border-radius: 16px;
-}
-
-h1 {
-    text-align: center;
-    color: #e04cff;
-}
-
-.descripcion {
-    text-align: center;
-    color: #d4c2df;
-}
-
-#codigo {
-    width: 100%;
-    min-height: 280px;
-    padding: 18px;
-    resize: vertical;
-    background: #171923;
-    color: #98e6a5;
-    border: 1px solid #a52bc4;
-    border-radius: 10px;
-    font-family: Consolas, monospace;
-    font-size: 15px;
-    line-height: 1.6;
-    tab-size: 4;
-}
-
-.botones {
-    display: flex;
-    gap: 12px;
-    margin: 15px 0;
-    flex-wrap: wrap;
-}
-
-button {
-    padding: 12px 24px;
-    border: none;
-    border-radius: 8px;
-    cursor: pointer;
-    font-size: 15px;
-    font-weight: bold;
-}
-
-.ejecutar {
-    background: #a900d5;
-    color: white;
-}
-
-.limpiar {
-    background: #49365b;
-    color: white;
-}
-
-button:disabled {
-    opacity: 0.5;
-    cursor: wait;
-}
-
-#estado {
-    color: #d9a5ed;
-    margin: 12px 0;
-}
-
-.consola {
-    background: #101319;
-    border-radius: 10px;
-    padding: 18px;
-    min-height: 150px;
-}
-
-.consola h3 {
-    margin-top: 0;
-    color: #e04cff;
-}
-
-#resultado {
-    color: #9be7a5;
-    font-family: Consolas, monospace;
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-}
-
-.error {
-    color: #ff7777 !important;
-}
-
-@media(max-width: 550px) {
     body {
-        padding: 10px;
+      background-color: var(--bg-outer);
+      color: var(--text-main);
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 24px;
     }
 
-    .contenedor {
-        padding: 15px;
+    .container {
+      width: 100%;
+      max-width: 960px;
+      background: linear-gradient(180deg, #1f0c2e 0%, #14081f 100%);
+      border: 1.5px solid var(--neon-pink);
+      border-radius: 16px;
+      padding: 28px 32px;
+      box-shadow: 0 0 25px rgba(224, 36, 255, 0.15);
     }
-}
-</style>
+
+    header { text-align: center; margin-bottom: 24px; }
+    header h1 { color: var(--neon-pink); font-size: 2rem; margin-bottom: 6px; }
+    header p { color: var(--text-muted); font-size: 0.95rem; }
+
+    .section-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .shortcut-hint {
+      font-size: 0.8rem;
+      font-weight: 400;
+      color: var(--text-muted);
+    }
+
+    /* Estilos personalizados de CodeMirror */
+    .editor-wrapper {
+      border: 1.5px solid rgba(224, 36, 255, 0.45);
+      border-radius: 10px;
+      overflow: hidden;
+      margin-bottom: 16px;
+    }
+
+    .CodeMirror {
+      height: 300px;
+      font-family: 'Fira Code', 'Consolas', monospace;
+      font-size: 14.5px;
+      line-height: 1.5;
+      background-color: var(--bg-panel) !important;
+    }
+
+    .CodeMirror-gutters {
+      background-color: #0e1017 !important;
+      border-right: 1px solid rgba(224, 36, 255, 0.25) !important;
+    }
+
+    .CodeMirror-linenumber { color: #7c6891 !important; }
+
+    /* Menú de autocompletado */
+    .CodeMirror-hints {
+      background: #1d1429;
+      border: 1px solid var(--neon-pink);
+      font-family: 'Consolas', monospace;
+    }
+    .CodeMirror-hint { color: var(--text-main); }
+    li.CodeMirror-hint-active { background: var(--neon-pink); color: #fff; }
+
+    .controls {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    button {
+      border: none;
+      border-radius: 8px;
+      padding: 10px 18px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.1s, opacity 0.2s;
+    }
+
+    button:active { transform: scale(0.98); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .btn-run {
+      background: linear-gradient(90deg, #d414ff, #9b1dff);
+      color: white;
+      box-shadow: 0 0 12px rgba(212, 20, 255, 0.4);
+    }
+
+    .btn-clear {
+      background-color: var(--btn-secondary);
+      color: var(--text-main);
+    }
+
+    .status {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      margin-bottom: 14px;
+      min-height: 20px;
+    }
+
+    .console-box {
+      background-color: var(--bg-panel);
+      border-radius: 10px;
+      padding: 16px 20px;
+      min-height: 140px;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .console-box h3 {
+      color: var(--neon-pink);
+      font-size: 1rem;
+      margin-bottom: 10px;
+    }
+
+    #output {
+      font-family: 'Consolas', monospace;
+      font-size: 0.95rem;
+      color: var(--neon-green);
+      white-space: pre-wrap;
+      line-height: 1.45;
+    }
+
+    .error-text { color: #ff5577 !important; }
+  </style>
 </head>
-
 <body>
+  <div class="container">
+    <header>
+      <h1>Mi editor Python</h1>
+      <p>Escribe tu código y ejecútalo directamente en el navegador.</p>
+    </header>
 
-<div class="contenedor">
+    <div class="section-title">
+      <span>Editor de código</span>
+      <span class="shortcut-hint">Ctrl + Espacio: Autocompletar | Ctrl + Enter: Ejecutar</span>
+    </div>
 
-    <h1>Mi editor Python</h1>
-
-    <p class="descripcion">
-        Escribe tu código y ejecútalo directamente
-        en el navegador.
-    </p>
-
-    <h3>Editor de código</h3>
-
-    <textarea id="codigo" spellcheck="false"># Mi primer programa Python
-
-nombre = "Mi simulador"
+    <div class="editor-wrapper">
+      <textarea id="code-editor">nombre = "Mi simulador"
 velocidad = 120
 
 print("Bienvenido a", nombre)
 print("Velocidad:", velocidad, "RPM")
 
 resultado = velocidad * 2
-
-print("Resultado:", resultado)
-</textarea>
-
-    <div class="botones">
-
-        <button class="ejecutar"
-                id="btnEjecutar"
-                onclick="ejecutarCodigo()">
-            ▶ Ejecutar
-        </button>
-
-        <button class="limpiar"
-                onclick="limpiarConsola()">
-            Limpiar consola
-        </button>
-
+print("Resultado:", resultado)</textarea>
     </div>
 
-    <p id="estado">Cargando Python...</p>
-
-    <div class="consola">
-
-        <h3>Consola de resultados</h3>
-
-        <div id="resultado">
-            Esperando ejecución...
-        </div>
-
+    <div class="controls">
+      <button id="run-btn" class="btn-run" disabled>⏳ Cargando Python...</button>
+      <button id="clear-btn" class="btn-clear">Limpiar consola</button>
     </div>
 
-</div>
+    <div id="status" class="status">Inicializando entorno Pyodide...</div>
 
-<script>
+    <div class="console-box">
+      <h3>Consola de resultados</h3>
+      <pre id="output"></pre>
+    </div>
+  </div>
 
-// 1. Variable para guardar el motor Python
-let pyodide = null;
+  <!-- Scripts de CodeMirror -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/python/python.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/closebrackets.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/hint/show-hint.min.js"></script>
 
-// 2. Cargar Python al abrir la página
-async function iniciarPython() {
+  <!-- Pyodide (Motor Python) -->
+  <script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
 
-    const estado = document.getElementById("estado");
+  <script>
+    // 1. Autocompletado básico para Python
+    const PYTHON_WORDS = [
+      "False", "None", "True", "and", "as", "assert", "async", "await", "break",
+      "class", "continue", "def", "del", "elif", "else", "except", "finally",
+      "for", "from", "global", "if", "import", "in", "is", "lambda", "nonlocal",
+      "not", "or", "pass", "raise", "return", "try", "while", "with", "yield",
+      "print()", "len()", "range()", "input()", "int()", "float()", "str()",
+      "list()", "dict()", "set()", "tuple()", "sum()", "max()", "min()", "abs()",
+      "round()", "enumerate()", "zip()", "math", "numpy", "matplotlib.pyplot"
+    ];
 
-    try {
+    function pythonHint(cm) {
+      const cur = cm.getCursor();
+      const token = cm.getTokenAt(cur);
+      const start = token.start;
+      const end = cur.ch;
+      const word = token.string.slice(0, end - start);
 
+      if (!word || !/^[a-zA-Z_][\w.]*$/.test(word)) return null;
+
+      // Incluir variables definidas en el mismo documento
+      const docWords = Array.from(new Set(cm.getValue().match(/[a-zA-Z_]\w*/g) || []));
+      const pool = Array.from(new Set([...PYTHON_WORDS, ...docWords]));
+
+      const list = pool.filter(item => item.startsWith(word) && item !== word);
+      return {
+        list,
+        from: CodeMirror.Pos(cur.line, start),
+        to: CodeMirror.Pos(cur.line, end)
+      };
+    }
+
+    // 2. Inicializar CodeMirror
+    const editor = CodeMirror.fromTextArea(document.getElementById("code-editor"), {
+      mode: "python",
+      theme: "dracula",
+      lineNumbers: true,
+      indentUnit: 4,
+      tabSize: 4,
+      indentWithTabs: false,
+      autoCloseBrackets: true,
+      extraKeys: {
+        "Ctrl-Space": (cm) => cm.showHint({ hint: pythonHint, completeSingle: false }),
+        "Ctrl-Enter": () => runPython(),
+        "Tab": (cm) => cm.replaceSelection("    ", "end")
+      }
+    });
+
+    // Disparar autocompletado automáticamente mientras se escribe
+    editor.on("inputRead", (cm, change) => {
+      if (change.origin === "+input" && /[a-zA-Z_]/.test(change.text[0])) {
+        cm.showHint({ hint: pythonHint, completeSingle: false });
+      }
+    });
+
+    // 3. Inicializar Pyodide
+    let pyodide = null;
+    const runBtn = document.getElementById("run-btn");
+    const clearBtn = document.getElementById("clear-btn");
+    const statusEl = document.getElementById("status");
+    const outputEl = document.getElementById("output");
+
+    async function initPyodide() {
+      try {
         pyodide = await loadPyodide();
-
-        // Crear un espacio de variables persistente
-        pyodide.runPython("user_globals = {}");
-
-        estado.textContent = "Python está listo para ejecutar.";
-
-    } catch (error) {
-
-        estado.textContent = "Error al cargar Python: " + error.message;
-
-    }
-}
-
-// 3. Ejecutar el código escrito
-async function ejecutarCodigo() {
-
-    const codigo = document.getElementById("codigo").value;
-    const resultado = document.getElementById("resultado");
-    const estado = document.getElementById("estado");
-    const boton = document.getElementById("btnEjecutar");
-
-    if (!pyodide) {
-        estado.textContent = "Python todavía está cargando.";
-        return;
+        runBtn.disabled = false;
+        runBtn.textContent = "▶ Ejecutar";
+        statusEl.textContent = "Entorno Python listo.";
+      } catch (err) {
+        statusEl.textContent = "Error al cargar Python: " + err.message;
+      }
     }
 
-    boton.disabled = true;
-    resultado.textContent = "";
-    resultado.classList.remove("error");
-    estado.textContent = "Ejecutando código...";
+    async function runPython() {
+      if (!pyodide) return;
+      outputEl.classList.remove("error-text");
+      outputEl.textContent = "";
+      statusEl.textContent = "Ejecutando...";
 
-    try {
+      const code = editor.getValue();
 
-        // Enviar el código al motor Python
-        pyodide.globals.set("user_code", codigo);
+      try {
+        pyodide.setStdout({
+          batched: (text) => { outputEl.textContent += text + "\n"; }
+        });
+        pyodide.setStderr({
+          batched: (text) => {
+            outputEl.classList.add("error-text");
+            outputEl.textContent += text + "\n";
+          }
+        });
 
-        // Capturar los resultados de print()
-        const salida = await pyodide.runPythonAsync(`
-import io
-import contextlib
-import traceback
-
-buffer = io.StringIO()
-
-try:
-    with contextlib.redirect_stdout(buffer):
-        exec(user_code, user_globals)
-
-    output = buffer.getvalue()
-
-except Exception:
-    output = buffer.getvalue()
-    output += traceback.format_exc()
-
-output
-        `);
-
-        resultado.textContent =
-            salida || "El programa terminó sin mostrar resultados.";
-
-        if (salida.includes("Traceback")) {
-            resultado.classList.add("error");
-            estado.textContent = "El programa terminó con un error.";
-        } else {
-            estado.textContent = "Ejecución finalizada.";
-        }
-
-    } catch (error) {
-
-        resultado.textContent = error.message;
-        resultado.classList.add("error");
-        estado.textContent = "Error de ejecución.";
-
+        await pyodide.runPythonAsync(code);
+        statusEl.textContent = "Ejecución finalizada.";
+      } catch (err) {
+        outputEl.classList.add("error-text");
+        outputEl.textContent += err.message;
+        statusEl.textContent = "Ejecución finalizada con errores.";
+      }
     }
 
-    boton.disabled = false;
-}
+    runBtn.addEventListener("click", runPython);
+    clearBtn.addEventListener("click", () => {
+      outputEl.textContent = "";
+      outputEl.classList.remove("error-text");
+      statusEl.textContent = "Consola limpia.";
+    });
 
-// 4. Limpiar la consola
-function limpiarConsola() {
-
-    document.getElementById("resultado").textContent = "";
-    document.getElementById("estado").textContent =
-        "Consola limpia.";
-
-}
-
-// 5. Iniciar el motor
-iniciarPython();
-
-</script>
-
+    initPyodide();
+  </script>
 </body>
 </html>
-
