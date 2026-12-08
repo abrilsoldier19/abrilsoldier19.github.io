@@ -725,17 +725,20 @@ if "" not in sys.path:
 `);
     }
 
-    async function initPyodide() {
+async function initPyodide() {
       try {
         runBtn.disabled = true;
         runBtn.textContent = "⏳ Cargando Python...";
         statusEl.textContent = "Inicializando motor Pyodide...";
-        pyodide = await loadPyodide();
+        pyodide = await loadPyodide({
+          indexURL: "https://cdn.jsdelivr.net/pyodide/v0.26.4/full/"
+        });
         await setupPythonEnvironment();
         runBtn.disabled = false;
         runBtn.textContent = "▶ Ejecutar " + activeFile;
         statusEl.textContent = "Entorno Python listo (soporta NumPy, Matplotlib y Turtle).";
       } catch (err) {
+        console.error(err);
         statusEl.textContent = "Error al cargar Python: " + err.message;
       }
     }
