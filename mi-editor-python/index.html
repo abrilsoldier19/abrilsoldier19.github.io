@@ -300,7 +300,7 @@
       <textarea id="code-editor"></textarea>
     </div>
 
-    <!-- Herramientas de programación (Etapa 5) -->
+    <!-- Herramientas de programación -->
     <div class="controls">
       <button id="run-btn" class="action-btn btn-run" disabled>⏳ Cargando Python...</button>
       <button id="clear-btn" class="action-btn btn-secondary">Limpiar consola</button>
@@ -312,7 +312,7 @@
 
     <div id="status" class="status">Inicializando entorno Pyodide...</div>
 
-    <!-- Consola y salida visual (Etapa 4) -->
+    <!-- Consola y salida visual -->
     <div id="output-grid" class="output-grid">
       <div class="console-box">
         <h3>Consola de resultados</h3>
@@ -341,8 +341,22 @@
 
   <script>
     // ==========================================
-    // 1. ARCHIVOS POR DEFECTO Y STORAGE
+    // 1. VARIABLES GLOBALES Y ARCHIVOS POR DEFECTO
     // ==========================================
+    let pyodide = null;
+    const runBtn = document.getElementById("run-btn");
+    const clearBtn = document.getElementById("clear-btn");
+    const downloadBtn = document.getElementById("download-btn");
+    const resetEnvBtn = document.getElementById("reset-env-btn");
+    const restoreSamplesBtn = document.getElementById("restore-samples-btn");
+    const statusEl = document.getElementById("status");
+    const outputEl = document.getElementById("output");
+    const outputGrid = document.getElementById("output-grid");
+    const visualBox = document.getElementById("visual-box");
+    const plotContainer = document.getElementById("plot-container");
+    const turtleCanvas = document.getElementById("turtle-canvas");
+    const clearVisualBtn = document.getElementById("clear-visual-btn");
+
     const STORAGE_KEY = "mi_editor_python_files_v2";
     const ACTIVE_KEY = "mi_editor_python_active_v2";
 
@@ -531,21 +545,6 @@
     // ==========================================
     // 3. MOTOR PYODIDE, MATPLOTLIB Y TURTLE
     // ==========================================
-    let pyodide = null;
-    const runBtn = document.getElementById("run-btn");
-    const clearBtn = document.getElementById("clear-btn");
-    const downloadBtn = document.getElementById("download-btn");
-    const resetEnvBtn = document.getElementById("reset-env-btn");
-    const restoreSamplesBtn = document.getElementById("restore-samples-btn");
-    const statusEl = document.getElementById("status");
-    const outputEl = document.getElementById("output");
-    const outputGrid = document.getElementById("output-grid");
-    const visualBox = document.getElementById("visual-box");
-    const plotContainer = document.getElementById("plot-container");
-    const turtleCanvas = document.getElementById("turtle-canvas");
-    const clearVisualBtn = document.getElementById("clear-visual-btn");
-
-    // Bridge JS para dibujar Turtle en HTML5 Canvas
     window._turtleBridge = {
       commands: [],
       reset() {
@@ -589,7 +588,6 @@
       }
     };
 
-    // Callback desde Python para mostrar figuras de Matplotlib
     window._renderMatplotlibPlot = function(base64Img) {
       outputGrid.classList.add("with-visual");
       visualBox.classList.add("active");
@@ -725,7 +723,7 @@ if "" not in sys.path:
 `);
     }
 
-async function initPyodide() {
+    async function initPyodide() {
       try {
         runBtn.disabled = true;
         runBtn.textContent = "⏳ Cargando Python...";
@@ -764,12 +762,10 @@ async function initPyodide() {
       statusEl.textContent = `Ejecutando ${activeFile}...`;
 
       try {
-        // Cargar paquetes automáticamente si el código importa numpy o matplotlib
         if (/\b(matplotlib|numpy)\b/.test(code)) {
           statusEl.textContent = "Cargando librerías científicas (NumPy / Matplotlib)...";
           await pyodide.loadPackagesFromImports(code);
 
-          // Configurar backend Agg de Matplotlib en tema oscuro y parchear plt.show()
           await pyodide.runPythonAsync(`
 import matplotlib
 matplotlib.use("Agg")
@@ -790,7 +786,6 @@ plt.show = _custom_show
 `);
         }
 
-        // Sincronizar archivos del proyecto
         pyodide.FS.writeFile("turtle.py", TURTLE_MODULE_CODE);
         for (const [fname, content] of Object.entries(files)) {
           pyodide.FS.writeFile(fname, content);
