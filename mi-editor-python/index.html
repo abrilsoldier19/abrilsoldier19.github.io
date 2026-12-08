@@ -219,65 +219,105 @@
       min-height: 20px;
     }
 
-    /* Paneles inferiores: Consola + Gráficas/Lienzo */
-    .output-grid {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 16px;
-    }
-
-    .output-grid.with-visual {
-      grid-template-columns: 1fr 1fr;
-    }
-
-    @media (max-width: 780px) {
-      .output-grid.with-visual { grid-template-columns: 1fr; }
-    }
-
-    .console-box, .visual-box {
+    /* Consola híbrida (Texto + Inputs interactivos + Imágenes Matplotlib/Trinket) */
+    .console-box {
       background-color: var(--bg-panel);
       border-radius: 10px;
-      padding: 16px 20px;
-      min-height: 150px;
+      padding: 18px 22px;
+      min-height: 180px;
       border: 1px solid rgba(255, 255, 255, 0.08);
     }
 
-    .console-box h3, .visual-box h3 {
+    .console-box h3 {
       color: var(--neon-pink);
       font-size: 1rem;
-      margin-bottom: 10px;
+      margin-bottom: 12px;
       display: flex;
       justify-content: space-between;
       align-items: center;
     }
 
-    #output {
+    #console-stream {
       font-family: 'Consolas', monospace;
-      font-size: 0.92rem;
+      font-size: 0.93rem;
       color: var(--neon-green);
-      white-space: pre-wrap;
-      line-height: 1.45;
-      max-height: 320px;
+      line-height: 1.5;
+      max-height: 520px;
       overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .console-line {
+      white-space: pre-wrap;
+      word-break: break-word;
     }
 
     .error-text { color: #ff5577 !important; }
 
-    .visual-box { display: none; flex-direction: column; align-items: center; }
-    .visual-box.active { display: flex; }
-
-    #plot-container img {
-      max-width: 100%;
-      border-radius: 8px;
-      border: 1px solid rgba(224, 36, 255, 0.35);
-      margin-bottom: 10px;
+    /* Entrada interactiva tipo Trinket dentro de la consola */
+    .console-input-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin: 2px 0;
     }
+
+    .console-prompt-label {
+      color: var(--text-main);
+      white-space: pre-wrap;
+    }
+
+    .console-input-field {
+      background-color: #1f2433;
+      border: 1px solid var(--neon-cyan);
+      color: var(--neon-cyan);
+      font-family: 'Consolas', monospace;
+      font-size: 0.93rem;
+      padding: 3px 8px;
+      border-radius: 5px;
+      outline: none;
+      min-width: 140px;
+    }
+
+    .console-input-echo {
+      color: var(--neon-cyan);
+      font-weight: 700;
+    }
+
+    /* Imágenes renderizadas dentro de la consola */
+    .console-plot-wrapper {
+      margin: 10px 0;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 6px;
+    }
+
+    .console-plot-wrapper img {
+      max-width: 100%;
+      max-height: 380px;
+      border-radius: 8px;
+      border: 1.5px solid rgba(224, 36, 255, 0.45);
+      background: #ffffff;
+    }
+
+    .console-plot-caption {
+      font-size: 0.82rem;
+      color: var(--neon-cyan);
+      text-decoration: none;
+    }
+
+    .console-plot-caption:hover { text-decoration: underline; }
 
     #turtle-canvas {
       background-color: #0b0d13;
-      border: 1px solid var(--neon-cyan);
+      border: 1.5px solid var(--neon-cyan);
       border-radius: 8px;
       max-width: 100%;
+      margin-top: 8px;
     }
   </style>
 </head>
@@ -285,7 +325,7 @@
   <div class="container">
     <header>
       <h1>Mi editor Python</h1>
-      <p>Escribe tu código, grafica datos y dibuja directamente en el navegador.</p>
+      <p>Escribe tu código, interactúa en consola y visualiza gráficas o imágenes.</p>
     </header>
 
     <div class="section-title">
@@ -312,21 +352,14 @@
 
     <div id="status" class="status">Inicializando entorno Pyodide...</div>
 
-    <!-- Consola y salida visual -->
-    <div id="output-grid" class="output-grid">
-      <div class="console-box">
-        <h3>Consola de resultados</h3>
-        <pre id="output"></pre>
-      </div>
-
-      <div id="visual-box" class="visual-box">
-        <h3 style="width: 100%;">
-          <span>Salida gráfica</span>
-          <button id="clear-visual-btn" class="action-btn btn-secondary" style="padding: 4px 10px; font-size: 0.78rem;">Cerrar gráfico</button>
-        </h3>
-        <div id="plot-container"></div>
-        <canvas id="turtle-canvas" width="420" height="320" style="display: none;"></canvas>
-      </div>
+    <!-- Consola unificada (Texto + Inputs + Imágenes + Turtle) -->
+    <div class="console-box">
+      <h3>
+        <span>Consola de resultados</span>
+        <span style="font-size: 0.78rem; color: var(--text-muted); font-weight: 400;">Soporta input(), imágenes locales y plt.show()</span>
+      </h3>
+      <div id="console-stream"></div>
+      <canvas id="turtle-canvas" width="420" height="320" style="display: none;"></canvas>
     </div>
   </div>
 
@@ -350,20 +383,93 @@
     const resetEnvBtn = document.getElementById("reset-env-btn");
     const restoreSamplesBtn = document.getElementById("restore-samples-btn");
     const statusEl = document.getElementById("status");
-    const outputEl = document.getElementById("output");
-    const outputGrid = document.getElementById("output-grid");
-    const visualBox = document.getElementById("visual-box");
-    const plotContainer = document.getElementById("plot-container");
+    const consoleStream = document.getElementById("console-stream");
     const turtleCanvas = document.getElementById("turtle-canvas");
-    const clearVisualBtn = document.getElementById("clear-visual-btn");
 
-    const STORAGE_KEY = "mi_editor_python_files_v2";
-    const ACTIVE_KEY = "mi_editor_python_active_v2";
+    const STORAGE_KEY = "mi_editor_python_files_v3";
+    const ACTIVE_KEY = "mi_editor_python_active_v3";
 
     const DEFAULT_FILES = {
-      "main.py": `import math\n\nnombre = "Mi simulador"\nvelocidad = 120\nomega = (velocidad * 2 * math.pi) / 60\n\nprint("Bienvenido a", nombre)\nprint("Velocidad:", velocidad, "RPM")\nprint("Velocidad angular:", round(omega, 2), "rad/s")\n`,
-      "grafica.py": `import numpy as np\nimport matplotlib.pyplot as plt\n\n# Simulación de movimiento armónico simple\nt = np.linspace(0, 2 * np.pi, 200)\ny = np.sin(2 * t) * np.exp(-0.2 * t)\n\nplt.figure(figsize=(6, 4))\nplt.plot(t, y, color="#e024ff", linewidth=2.5, label="Amortiguamiento")\nplt.title("Respuesta del sistema mecánico", color="white")\nplt.xlabel("Tiempo (s)", color="white")\nplt.ylabel("Amplitud", color="white")\nplt.grid(True, alpha=0.25)\nplt.legend()\nplt.show()\n`,
-      "dibujo_turtle.py": `import turtle\n\nt = turtle.Turtle()\nt.speed(5)\nt.pensize(2)\n\ncolores = ["#e024ff", "#00f0ff", "#4af626", "#ffbe0b"]\n\nfor i in range(36):\n    t.color(colores[i % len(colores)])\n    for _ in range(4):\n        t.forward(90)\n        t.right(90)\n    t.right(10)\n\nprint("¡Dibujo Turtle completado!")\n`
+      "simulador_poleas.py": `import math
+import matplotlib.pyplot as plt
+import matplotlib.image as mpimg
+
+print("Simulacion del calculo de la longitud de la correa que se necesita en mm")
+print("        a partir de la ecuacion de longitud:\\n")
+print("        L = pi*(L1 + L2) + 2*(math.sqrt((L3)**2 + (L1 - L2)**2))\\n")
+print("        donde:")
+print("        L longitud de la correa,")
+print("        L1 semicircunferencia de la polea conducida,")
+print("        L2 semicircunferencia de la polea conductora,")
+print("        L3 distancia entre los ejes de las poleas,\\n")
+
+continuar = "S"
+while continuar.upper() == "S":
+    L1 = float(input("Proporcione el valor de la semicircunferencia de la polea conducida en mm: "))
+    L2 = float(input("Proporcione el valor de la semicircunferencia de la polea conductora en mm: "))
+    L3 = float(input("Proporcione el valor de la distancia entre los ejes de las poleas en mm: "))
+
+    L = math.pi * (L1 + L2) + 2 * (math.sqrt((L3)**2 + (L1 - L2)**2))
+
+    print(f"\\n        El valor de la semicircunferencia de la polea conducida es L1 = {L1:.2f} mm")
+    print(f"        El valor de la semicircunferencia de la polea conductora es L2 = {L2:.2f} mm")
+    print(f"        El valor de la distancia entre los ejes de las poleas es L3 = {L3:.2f} mm")
+    print(f"        El resultado de la longitud de la correa es L = {L:.2f} mm\\n")
+
+    # Carga tu imagen local (ej. tren_poleas_31.png) o genera diagrama si no existe
+    try:
+        img = mpimg.imread("tren_poleas_31.png")
+        plt.figure(figsize=(6, 3.2))
+        plt.imshow(img)
+        plt.axis("on")
+    except Exception:
+        fig, ax = plt.subplots(figsize=(6, 3))
+        c1 = plt.Circle((2.5, 2), 1.1, fill=False, color="#5c6bc0", lw=4)
+        c2 = plt.Circle((6.2, 2), 0.7, fill=False, color="#ec407a", lw=4)
+        ax.add_patch(c1)
+        ax.add_patch(c2)
+        ax.plot([2.5, 6.2], [3.1, 2.7], color="#29b6f6", lw=2)
+        ax.plot([2.5, 6.2], [0.9, 1.3], color="black", lw=2)
+        ax.set_xlim(0.5, 8)
+        ax.set_ylim(0.2, 3.8)
+        ax.set_aspect("equal")
+        ax.text(1.5, 0.4, f"POLEA CONDUCIDA\\nL1 = {L1} mm", fontsize=8)
+        ax.text(5.3, 0.4, f"POLEA CONDUCTORA\\nL2 = {L2} mm", fontsize=8)
+
+    plt.show()
+    continuar = input("Desea continuar? S / N : ")
+`,
+      "grafica.py": `import numpy as np
+import matplotlib.pyplot as plt
+
+t = np.linspace(0, 2 * np.pi, 200)
+y = np.sin(2 * t) * np.exp(-0.2 * t)
+
+plt.figure(figsize=(6, 3.5))
+plt.plot(t, y, color="#e024ff", linewidth=2.5, label="Amortiguamiento")
+plt.title("Respuesta del sistema mecánico")
+plt.xlabel("Tiempo (s)")
+plt.ylabel("Amplitud")
+plt.grid(True, alpha=0.3)
+plt.legend()
+plt.show()
+`,
+      "dibujo_turtle.py": `import turtle
+
+t = turtle.Turtle()
+t.speed(5)
+t.pensize(2)
+
+colores = ["#e024ff", "#00f0ff", "#4af626", "#ffbe0b"]
+for i in range(36):
+    t.color(colores[i % len(colores)])
+    for _ in range(4):
+        t.forward(90)
+        t.right(90)
+    t.right(10)
+
+print("¡Dibujo Turtle completado!")
+`
     };
 
     let files = JSON.parse(localStorage.getItem(STORAGE_KEY)) || { ...DEFAULT_FILES };
@@ -487,7 +593,8 @@
       "not", "or", "pass", "raise", "return", "try", "while", "with", "yield",
       "print()", "len()", "range()", "input()", "int()", "float()", "str()",
       "list()", "dict()", "set()", "tuple()", "sum()", "max()", "min()", "abs()",
-      "round()", "enumerate()", "zip()", "math", "numpy", "matplotlib.pyplot", "turtle"
+      "round()", "enumerate()", "zip()", "math", "numpy", "matplotlib.pyplot",
+      "matplotlib.image", "turtle"
     ];
 
     function pythonHint(cm) {
@@ -543,24 +650,84 @@
     });
 
     // ==========================================
-    // 3. MOTOR PYODIDE, MATPLOTLIB Y TURTLE
+    // 3. CONSOLA INTERACTIVA (TEXTO, INPUTS E IMÁGENES)
     // ==========================================
+    function appendConsoleText(text, isError = false) {
+      const div = document.createElement("div");
+      div.className = "console-line" + (isError ? " error-text" : "");
+      div.textContent = text;
+      consoleStream.appendChild(div);
+      consoleStream.scrollTop = consoleStream.scrollHeight;
+    }
+
+    // Input interactivo dentro de la consola (estilo Trinket)
+    window._consoleInput = function(promptText) {
+      return new Promise((resolve) => {
+        const row = document.createElement("div");
+        row.className = "console-input-row";
+
+        const label = document.createElement("span");
+        label.className = "console-prompt-label";
+        label.textContent = promptText || "";
+        row.appendChild(label);
+
+        const input = document.createElement("input");
+        input.type = "text";
+        input.className = "console-input-field";
+        row.appendChild(input);
+
+        consoleStream.appendChild(row);
+        consoleStream.scrollTop = consoleStream.scrollHeight;
+        input.focus();
+
+        input.addEventListener("keydown", (e) => {
+          if (e.key === "Enter") {
+            const val = input.value;
+            const echo = document.createElement("span");
+            echo.className = "console-input-echo";
+            echo.textContent = val;
+            row.replaceChild(echo, input);
+            resolve(val);
+          }
+        });
+      });
+    };
+
+    // Renderizar gráficas e imágenes de Matplotlib dentro de la consola
+    window._renderMatplotlibPlot = function(base64Img) {
+      const wrapper = document.createElement("div");
+      wrapper.className = "console-plot-wrapper";
+
+      const img = document.createElement("img");
+      img.src = "data:image/png;base64," + base64Img;
+      wrapper.appendChild(img);
+
+      const link = document.createElement("a");
+      link.href = img.src;
+      link.download = "plot_resultado.png";
+      link.className = "console-plot-caption";
+      link.textContent = "📷 plot_resultado.png (clic para descargar imagen)";
+      wrapper.appendChild(link);
+
+      consoleStream.appendChild(wrapper);
+      consoleStream.scrollTop = consoleStream.scrollHeight;
+    };
+
+    // Bridge para Turtle en Canvas
     window._turtleBridge = {
       commands: [],
       reset() {
         this.commands = [];
         const ctx = turtleCanvas.getContext("2d");
         ctx.clearRect(0, 0, turtleCanvas.width, turtleCanvas.height);
+        turtleCanvas.style.display = "none";
       },
       push(cmd) {
         this.commands.push(cmd);
       },
       render() {
         if (this.commands.length === 0) return;
-        outputGrid.classList.add("with-visual");
-        visualBox.classList.add("active");
         turtleCanvas.style.display = "block";
-
         const ctx = turtleCanvas.getContext("2d");
         const cx = turtleCanvas.width / 2;
         const cy = turtleCanvas.height / 2;
@@ -588,14 +755,31 @@
       }
     };
 
-    window._renderMatplotlibPlot = function(base64Img) {
-      outputGrid.classList.add("with-visual");
-      visualBox.classList.add("active");
-      const img = document.createElement("img");
-      img.src = "data:image/png;base64," + base64Img;
-      plotContainer.appendChild(img);
-    };
+    // Precargar imágenes locales referenciadas en el código Python hacia el FS virtual de Pyodide
+    async function preloadReferencedImages(code) {
+      const imgMatches = code.match(/['"]([^'"]+\.(?:png|jpg|jpeg|PNG|JPG|JPEG))['"]/g) || [];
+      for (const rawMatch of imgMatches) {
+        const filename = rawMatch.slice(1, -1);
+        // Buscar en la carpeta actual, en la carpeta padre (../) o en ../img/
+        const candidatePaths = [filename, `../${filename}`, `../img/${filename}`, `img/${filename}`];
+        for (const url of candidatePaths) {
+          try {
+            const resp = await fetch(url);
+            if (resp.ok) {
+              const buffer = await resp.arrayBuffer();
+              pyodide.FS.writeFile(filename, new Uint8Array(buffer));
+              break;
+            }
+          } catch (_) {
+            // Continuar probando rutas candidatas
+          }
+        }
+      }
+    }
 
+    // ==========================================
+    // 4. MOTOR PYODIDE
+    // ==========================================
     const TURTLE_MODULE_CODE = `
 import math
 import js
@@ -621,23 +805,13 @@ class Turtle:
         self.x, self.y = nx, ny
 
     fd = forward
-
-    def backward(self, dist):
-        self.forward(-dist)
-
+    def backward(self, dist): self.forward(-dist)
     bk = backward
     back = backward
-
-    def right(self, deg):
-        self.angle = (self.angle - deg) % 360
-
+    def right(self, deg): self.angle = (self.angle - deg) % 360
     rt = right
-
-    def left(self, deg):
-        self.angle = (self.angle + deg) % 360
-
+    def left(self, deg): self.angle = (self.angle + deg) % 360
     lt = left
-
     def goto(self, x, y=None):
         if y is None and isinstance(x, (tuple, list)):
             x, y = x[0], x[1]
@@ -647,32 +821,18 @@ class Turtle:
                 ["x2", float(x)], ["y2", float(y)], ["color", self._color], ["width", self._width]
             ]))
         self.x, self.y = float(x), float(y)
-
     setpos = goto
     setposition = goto
-
-    def penup(self):
-        self.pen = False
-
+    def penup(self): self.pen = False
     pu = penup
     up = penup
-
-    def pendown(self):
-        self.pen = True
-
+    def pendown(self): self.pen = True
     pd = pendown
     down = pendown
-
-    def color(self, c):
-        self._color = str(c)
-
+    def color(self, c): self._color = str(c)
     pencolor = color
-
-    def pensize(self, w):
-        self._width = float(w)
-
+    def pensize(self, w): self._width = float(w)
     width = pensize
-
     def circle(self, radius, extent=360, steps=48):
         step_angle = extent / steps
         step_len = 2 * math.pi * abs(radius) * (abs(extent) / 360) / steps
@@ -680,16 +840,12 @@ class Turtle:
         for _ in range(steps):
             self.forward(step_len)
             turn(step_angle)
-
     def dot(self, size=5, color=None):
         js._turtleBridge.push(js.Object.fromEntries([
             ["type", "dot"], ["x", self.x], ["y", self.y],
             ["size", size], ["color", color or self._color]
         ]))
-
-    def speed(self, s):
-        pass
-
+    def speed(self, s): pass
     def clear(self):
         js._turtleBridge.push(js.Object.fromEntries([["type", "clear"]]))
 
@@ -714,15 +870,6 @@ def speed(s): pass
 def done(): pass
 `;
 
-    async function setupPythonEnvironment() {
-      pyodide.FS.writeFile("turtle.py", TURTLE_MODULE_CODE);
-      await pyodide.runPythonAsync(`
-import sys
-if "" not in sys.path:
-    sys.path.insert(0, "")
-`);
-    }
-
     async function initPyodide() {
       try {
         runBtn.disabled = true;
@@ -731,22 +878,27 @@ if "" not in sys.path:
         pyodide = await loadPyodide({
           indexURL: "https://cdn.jsdelivr.net/pyodide/v0.26.4/full/"
         });
-        await setupPythonEnvironment();
+        pyodide.FS.writeFile("turtle.py", TURTLE_MODULE_CODE);
+        await pyodide.runPythonAsync(`
+import sys
+if "" not in sys.path:
+    sys.path.insert(0, "")
+`);
         runBtn.disabled = false;
         runBtn.textContent = "▶ Ejecutar " + activeFile;
-        statusEl.textContent = "Entorno Python listo (soporta NumPy, Matplotlib y Turtle).";
+        statusEl.textContent = "Entorno Python listo.";
       } catch (err) {
         console.error(err);
         statusEl.textContent = "Error al cargar Python: " + err.message;
       }
     }
 
-    function clearVisualOutput() {
-      plotContainer.innerHTML = "";
-      turtleCanvas.style.display = "none";
-      window._turtleBridge.reset();
-      visualBox.classList.remove("active");
-      outputGrid.classList.remove("with-visual");
+    // Transforma input(...) síncrono en await _async_input(...) para no congelar el navegador
+    function transformAsyncInputs(pythonCode) {
+      if (!/\binput\s*\(/.test(pythonCode)) return pythonCode;
+      const lines = pythonCode.split("\n");
+      const indented = lines.map(line => "    " + line.replace(/\binput\s*\(/g, "await _async_input(")).join("\n");
+      return `import asyncio\nasync def __main_async__():\n${indented}\nawait __main_async__()`;
     }
 
     async function runPython() {
@@ -754,17 +906,18 @@ if "" not in sys.path:
       files[activeFile] = editor.getValue();
       persistFiles();
 
-      outputEl.classList.remove("error-text");
-      outputEl.textContent = "";
-      clearVisualOutput();
+      consoleStream.innerHTML = "";
+      window._turtleBridge.reset();
 
-      const code = files[activeFile];
+      const rawCode = files[activeFile];
       statusEl.textContent = `Ejecutando ${activeFile}...`;
 
       try {
-        if (/\b(matplotlib|numpy)\b/.test(code)) {
+        await preloadReferencedImages(rawCode);
+
+        if (/\b(matplotlib|numpy|PIL)\b/.test(rawCode)) {
           statusEl.textContent = "Cargando librerías científicas (NumPy / Matplotlib)...";
-          await pyodide.loadPackagesFromImports(code);
+          await pyodide.loadPackagesFromImports(rawCode);
 
           await pyodide.runPythonAsync(`
 import matplotlib
@@ -772,11 +925,9 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import io, base64, js
 
-plt.style.use("dark_background")
-
 def _custom_show(*args, **kwargs):
     buf = io.BytesIO()
-    plt.savefig(buf, format="png", bbox_inches="tight", dpi=130, facecolor="#13161f")
+    plt.savefig(buf, format="png", bbox_inches="tight", dpi=130, facecolor="white")
     buf.seek(0)
     img_b64 = base64.b64encode(buf.read()).decode("utf-8")
     js._renderMatplotlibPlot(img_b64)
@@ -792,44 +943,39 @@ plt.show = _custom_show
         }
 
         await pyodide.runPythonAsync(`
-import importlib, sys
-for mod_name in ${JSON.stringify([...Object.keys(files).map(f => f.replace(".py", "")), "turtle"])}:
-    if mod_name in sys.modules:
-        importlib.reload(sys.modules[mod_name])
+import builtins, js
+async def _async_input(prompt=""):
+    return await js._consoleInput(str(prompt))
+builtins._async_input = _async_input
 `);
 
         pyodide.setStdout({
-          batched: (text) => { outputEl.textContent += text + "\n"; }
+          batched: (text) => appendConsoleText(text, false)
         });
         pyodide.setStderr({
-          batched: (text) => {
-            outputEl.classList.add("error-text");
-            outputEl.textContent += text + "\n";
-          }
+          batched: (text) => appendConsoleText(text, true)
         });
 
-        await pyodide.runPythonAsync(code);
+        const executableCode = transformAsyncInputs(rawCode);
+        await pyodide.runPythonAsync(executableCode);
         window._turtleBridge.render();
         statusEl.textContent = `Ejecución de ${activeFile} finalizada.`;
       } catch (err) {
-        outputEl.classList.add("error-text");
-        outputEl.textContent += err.message;
+        appendConsoleText(err.message, true);
         statusEl.textContent = "Ejecución finalizada con errores.";
       }
     }
 
     // ==========================================
-    // 4. EVENTOS DE HERRAMIENTAS
+    // 5. EVENTOS DE HERRAMIENTAS
     // ==========================================
     runBtn.addEventListener("click", runPython);
 
     clearBtn.addEventListener("click", () => {
-      outputEl.textContent = "";
-      outputEl.classList.remove("error-text");
+      consoleStream.innerHTML = "";
+      window._turtleBridge.reset();
       statusEl.textContent = "Consola limpia.";
     });
-
-    clearVisualBtn.addEventListener("click", clearVisualOutput);
 
     downloadBtn.addEventListener("click", () => {
       const content = editor.getValue();
@@ -844,17 +990,16 @@ for mod_name in ${JSON.stringify([...Object.keys(files).map(f => f.replace(".py"
     });
 
     resetEnvBtn.addEventListener("click", async () => {
-      outputEl.textContent = "";
-      outputEl.classList.remove("error-text");
-      clearVisualOutput();
+      consoleStream.innerHTML = "";
+      window._turtleBridge.reset();
       await initPyodide();
       statusEl.textContent = "Entorno Python reiniciado desde cero.";
     });
 
     restoreSamplesBtn.addEventListener("click", () => {
-      if (confirm("¿Deseas restaurar los archivos de ejemplo (main.py, grafica.py, dibujo_turtle.py)?")) {
+      if (confirm("¿Deseas restaurar los archivos de ejemplo (simulador_poleas.py, grafica.py, dibujo_turtle.py)?")) {
         files = { ...DEFAULT_FILES };
-        activeFile = "main.py";
+        activeFile = "simulador_poleas.py";
         editor.setValue(files[activeFile]);
         persistFiles();
         renderTabs();
