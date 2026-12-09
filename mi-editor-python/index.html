@@ -13,10 +13,8 @@
   <style>
     :root {
       --bg-outer: #0d0714;
-      --bg-card: #1a0b26;
       --bg-panel: #13161f;
       --neon-pink: #e024ff;
-      --neon-purple: #9d24ff;
       --neon-green: #4af626;
       --neon-cyan: #00f0ff;
       --text-main: #f3e8ff;
@@ -36,7 +34,6 @@
       padding: 24px;
     }
 
-    /* Ajuste automático cuando se carga dentro de un iframe */
     body.in-iframe {
       padding: 6px;
       background-color: transparent;
@@ -48,7 +45,7 @@
       background: linear-gradient(180deg, #1f0c2e 0%, #14081f 100%);
       border: 1.5px solid var(--neon-pink);
       border-radius: 16px;
-      padding: 28px 32px;
+      padding: 24px 28px;
       box-shadow: 0 0 25px rgba(224, 36, 255, 0.15);
     }
 
@@ -57,27 +54,14 @@
       padding: 18px 20px;
     }
 
-    header { text-align: center; margin-bottom: 18px; }
-    header h1 { color: var(--neon-pink); font-size: 1.75rem; margin-bottom: 6px; }
-    header p { color: var(--text-muted); font-size: 0.92rem; }
-
-    .badge-modo {
-      display: inline-block;
-      margin-top: 6px;
-      padding: 3px 10px;
-      border-radius: 999px;
-      font-size: 0.78rem;
-      font-weight: 700;
-      letter-spacing: 0.4px;
-      background: rgba(0, 240, 255, 0.12);
-      border: 1px solid var(--neon-cyan);
-      color: var(--neon-cyan);
-    }
+    header { text-align: center; margin-bottom: 16px; }
+    header h1 { color: var(--neon-pink); font-size: 1.7rem; margin-bottom: 4px; }
+    header p { color: var(--text-muted); font-size: 0.9rem; }
 
     .section-title {
-      font-size: 1.05rem;
+      font-size: 0.95rem;
       font-weight: 700;
-      margin-bottom: 10px;
+      margin-bottom: 8px;
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -91,7 +75,6 @@
       color: var(--text-muted);
     }
 
-    /* Barra de pestañas de archivos */
     .tabs-bar {
       display: flex;
       align-items: center;
@@ -118,7 +101,6 @@
       border: 1px solid transparent;
       border-bottom: none;
       user-select: none;
-      transition: background 0.15s, color 0.15s;
     }
 
     .tab:hover { background-color: #271f38; color: var(--text-main); }
@@ -138,10 +120,7 @@
       padding: 0 4px;
     }
 
-    .tab-close:hover {
-      background-color: rgba(255, 85, 119, 0.2);
-      color: #ff5577;
-    }
+    .tab-close:hover { background-color: rgba(255, 85, 119, 0.2); color: #ff5577; }
 
     .btn-new-tab {
       background-color: rgba(224, 36, 255, 0.15);
@@ -156,16 +135,15 @@
 
     .btn-new-tab:hover { background-color: rgba(224, 36, 255, 0.28); }
 
-    /* Estilos personalizados de CodeMirror */
     .editor-wrapper {
       border: 1.5px solid rgba(224, 36, 255, 0.45);
       border-radius: 0 0 10px 10px;
       overflow: hidden;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
     }
 
     .CodeMirror {
-      height: 290px;
+      height: 280px;
       font-family: 'Fira Code', 'Consolas', monospace;
       font-size: 14.5px;
       line-height: 1.5;
@@ -179,7 +157,6 @@
 
     .CodeMirror-linenumber { color: #7c6891 !important; }
 
-    /* Menú de autocompletado */
     .CodeMirror-hints {
       background: #1d1429;
       border: 1px solid var(--neon-pink);
@@ -192,7 +169,7 @@
       display: flex;
       gap: 10px;
       align-items: center;
-      margin-bottom: 12px;
+      margin-bottom: 10px;
       flex-wrap: wrap;
     }
 
@@ -215,11 +192,7 @@
       box-shadow: 0 0 12px rgba(212, 20, 255, 0.4);
     }
 
-    .btn-secondary {
-      background-color: var(--btn-secondary);
-      color: var(--text-main);
-    }
-
+    .btn-secondary { background-color: var(--btn-secondary); color: var(--text-main); }
     .btn-secondary:hover:not(:disabled) { background-color: #4b4359; }
 
     .btn-outline {
@@ -227,35 +200,23 @@
       border: 1px solid rgba(224, 36, 255, 0.5) !important;
       color: var(--text-main);
     }
-
     .btn-outline:hover { background-color: rgba(224, 36, 255, 0.15); }
 
-    .save-indicator {
-      margin-left: auto;
-      font-size: 0.82rem;
-      color: #6ee7b7;
-    }
+    .save-indicator { margin-left: auto; font-size: 0.82rem; color: #6ee7b7; }
+    .status { font-size: 0.88rem; color: var(--text-muted); margin-bottom: 12px; min-height: 18px; }
 
-    .status {
-      font-size: 0.9rem;
-      color: var(--text-muted);
-      margin-bottom: 14px;
-      min-height: 20px;
-    }
-
-    /* Consola híbrida (Texto + Inputs interactivos + Imágenes Matplotlib/Trinket) */
     .console-box {
       background-color: var(--bg-panel);
       border-radius: 10px;
-      padding: 18px 22px;
-      min-height: 180px;
+      padding: 16px 20px;
+      min-height: 160px;
       border: 1px solid rgba(255, 255, 255, 0.08);
     }
 
     .console-box h3 {
       color: var(--neon-pink);
       font-size: 1rem;
-      margin-bottom: 12px;
+      margin-bottom: 10px;
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -266,21 +227,16 @@
       font-size: 0.93rem;
       color: var(--neon-green);
       line-height: 1.5;
-      max-height: 520px;
+      max-height: 480px;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
       gap: 6px;
     }
 
-    .console-line {
-      white-space: pre-wrap;
-      word-break: break-word;
-    }
-
+    .console-line { white-space: pre-wrap; word-break: break-word; }
     .error-text { color: #ff5577 !important; }
 
-    /* Entrada interactiva tipo Trinket dentro de la consola */
     .console-input-row {
       display: flex;
       align-items: center;
@@ -289,10 +245,7 @@
       margin: 2px 0;
     }
 
-    .console-prompt-label {
-      color: var(--text-main);
-      white-space: pre-wrap;
-    }
+    .console-prompt-label { color: var(--text-main); white-space: pre-wrap; }
 
     .console-input-field {
       background-color: #1f2433;
@@ -306,12 +259,8 @@
       min-width: 140px;
     }
 
-    .console-input-echo {
-      color: var(--neon-cyan);
-      font-weight: 700;
-    }
+    .console-input-echo { color: var(--neon-cyan); font-weight: 700; }
 
-    /* Imágenes renderizadas dentro de la consola */
     .console-plot-wrapper {
       margin: 10px 0;
       display: flex;
@@ -328,12 +277,7 @@
       background: #ffffff;
     }
 
-    .console-plot-caption {
-      font-size: 0.82rem;
-      color: var(--neon-cyan);
-      text-decoration: none;
-    }
-
+    .console-plot-caption { font-size: 0.82rem; color: var(--neon-cyan); text-decoration: none; }
     .console-plot-caption:hover { text-decoration: underline; }
 
     #turtle-canvas {
@@ -348,9 +292,8 @@
 <body>
   <div class="container">
     <header>
-      <h1 id="editor-title">Mi editor Python</h1>
-      <p id="editor-subtitle">Escribe tu código, interactúa en consola y visualiza gráficas o imágenes.</p>
-      <span id="editor-badge" class="badge-modo" style="display: none;"></span>
+      <h1>Mi editor Python</h1>
+      <p>Escribe tu código, interactúa en consola y visualiza gráficas o imágenes.</p>
     </header>
 
     <div class="section-title">
@@ -358,26 +301,23 @@
       <span class="shortcut-hint">Doble clic en pestaña: Renombrar | Ctrl + Enter: Ejecutar</span>
     </div>
 
-    <!-- Barra de pestañas -->
     <div id="tabs-bar" class="tabs-bar"></div>
 
     <div class="editor-wrapper">
       <textarea id="code-editor"></textarea>
     </div>
 
-    <!-- Herramientas de programación -->
     <div class="controls">
       <button id="run-btn" class="action-btn btn-run" disabled>⏳ Cargando Python...</button>
       <button id="clear-btn" class="action-btn btn-secondary">Limpiar consola</button>
       <button id="download-btn" class="action-btn btn-outline" title="Descargar archivo .py actual">⬇ Descargar .py</button>
       <button id="reset-env-btn" class="action-btn btn-outline" title="Reiniciar memoria y librerías de Python">🔄 Reiniciar entorno</button>
-      <button id="restore-samples-btn" class="action-btn btn-outline" title="Restaurar código original del ejercicio">↺ Restaurar original</button>
+      <button id="restore-samples-btn" class="action-btn btn-outline" title="Volver a Hola mundo">↺ Reiniciar código</button>
       <span id="save-indicator" class="save-indicator">✓ Guardado localmente</span>
     </div>
 
     <div id="status" class="status">Inicializando entorno Pyodide...</div>
 
-    <!-- Consola unificada (Texto + Inputs + Imágenes + Turtle) -->
     <div class="console-box">
       <h3>
         <span>Consola de resultados</span>
@@ -388,214 +328,28 @@
     </div>
   </div>
 
-  <!-- Scripts de CodeMirror -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/python/python.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/closebrackets.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/hint/show-hint.min.js"></script>
-
-  <!-- Pyodide (Motor Python) -->
   <script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
 
   <script>
-    // Detectar si está incrustado en iframe para ajustar márgenes
     if (window.self !== window.top) {
       document.body.classList.add("in-iframe");
     }
 
-    // ==========================================
-    // 1. CATÁLOGO DE EJERCICIOS (CONSOLA Y GUI)
-    // ==========================================
-    const EJERCICIOS_CATALOGO = {
-      "ia-relacion-transmision-velocidad": {
-        titulo: "Ejercicio ia): Relación de transmisión de velocidad",
-        consola: {
-          "relacion_transmision_ia.py": `print("Simulación del cálculo de relación de transmisión de velocidad del mecanismo")
-print("        de una correa plana a partir de la ecuación:\\n")
-print("        i = D1 / D2\\n")
-print("        donde:")
-print("        i  = relación de transmisión")
-print("        D1 = diámetro polea menor en mm")
-print("        D2 = diámetro polea mayor en mm\\n")
-
-continuar = "S"
-while continuar.upper() == "S":
-    D1 = float(input("Proporcione el valor del diámetro D1 de la polea menor en mm: "))
-    D2 = float(input("Proporcione el valor del diámetro D2 de la polea mayor en mm: "))
-
-    if D2 == 0:
-        print("\\n        Error: El diámetro D2 no puede ser cero.\\n")
-    else:
-        i = D1 / D2
-        print(f"\\n        El valor del diámetro de la polea menor es D1 = {D1:.2f} mm")
-        print(f"        El valor del diámetro de la polea mayor es D2 = {D2:.2f} mm")
-        print(f"        La relación de transmisión de velocidad es i = {i:.4f}\\n")
-
-    continuar = input("Desea continuar? S / N : ")
-`
-        },
-        gui: {
-          "relacion_transmision_ia_gui.py": `import matplotlib.pyplot as plt
-import matplotlib.image as mpimg
-
-print("=== Simulador GUI: Ejercicio ia) Relación de transmisión de velocidad ===\\n")
-
-D1 = float(input("Proporcione el valor del diámetro D1 de la polea menor en mm: "))
-D2 = float(input("Proporcione el valor del diámetro D2 de la polea mayor en mm: "))
-
-if D2 == 0:
-    print("Error: El diámetro D2 no puede ser cero.")
-else:
-    i = D1 / D2
-    print(f"\\nResultado: i = D1 / D2 = {D1} / {D2} = {i:.4f}\\n")
-
-    # Carga imagen local si existe o dibuja el esquema de las poleas
-    try:
-        img = mpimg.imread("relacion_transmision.png")
-        plt.figure(figsize=(6, 3.2))
-        plt.imshow(img)
-        plt.axis("off")
-    except Exception:
-        fig, ax = plt.subplots(figsize=(6.5, 3.2))
-        r1 = 0.65
-        r2 = max(0.85, min(1.35, r1 * (D2 / D1) if D1 > 0 else 1.1))
-
-        c1 = plt.Circle((2.0, 2.0), r1, fill=False, color="#00b4d8", lw=4)
-        c2 = plt.Circle((6.0, 2.0), r2, fill=False, color="#e024ff", lw=4)
-        ax.add_patch(c1)
-        ax.add_patch(c2)
-
-        # Correa superior e inferior
-        ax.plot([2.0, 6.0], [2.0 + r1, 2.0 + r2], color="#333333", lw=2.2)
-        ax.plot([2.0, 6.0], [2.0 - r1, 2.0 - r2], color="#333333", lw=2.2)
-
-        ax.set_xlim(0.5, 7.8)
-        ax.set_ylim(0.2, 3.8)
-        ax.set_aspect("equal")
-        ax.set_title(f"Relación de transmisión: i = {i:.4f}", fontsize=11, fontweight="bold")
-        ax.text(2.0, 0.35, f"Polea Menor\\nD1 = {D1} mm", ha="center", fontsize=8.5)
-        ax.text(6.0, 0.35, f"Polea Mayor\\nD2 = {D2} mm", ha="center", fontsize=8.5)
-        ax.axis("off")
-
-    plt.show()
-`
-        }
-      }
-      // Aquí puedes ir agregando "iia-...", "iiia-...", "ib-...", etc.
-    };
-
-    // Archivos por defecto cuando se abre el editor directamente sin parámetro ?ej=
-    const DEFAULT_STANDALONE_FILES = {
-      "simulador_poleas.py": `import math
-import matplotlib.pyplot as plt
-import matplotlib.image as mpimg
-
-print("Simulacion del calculo de la longitud de la correa que se necesita en mm")
-print("        a partir de la ecuacion de longitud:\\n")
-print("        L = pi*(L1 + L2) + 2*(math.sqrt((L3)**2 + (L1 - L2)**2))\\n")
-print("        donde:")
-print("        L longitud de la correa,")
-print("        L1 semicircunferencia de la polea conducida,")
-print("        L2 semicircunferencia de la polea conductora,")
-print("        L3 distancia entre los ejes de las poleas,\\n")
-
-continuar = "S"
-while continuar.upper() == "S":
-    L1 = float(input("Proporcione el valor de la semicircunferencia de la polea conducida en mm: "))
-    L2 = float(input("Proporcione el valor de la semicircunferencia de la polea conductora en mm: "))
-    L3 = float(input("Proporcione el valor de la distancia entre los ejes de las poleas en mm: "))
-
-    L = math.pi * (L1 + L2) + 2 * (math.sqrt((L3)**2 + (L1 - L2)**2))
-
-    print(f"\\n        El valor de la semicircunferencia de la polea conducida es L1 = {L1:.2f} mm")
-    print(f"        El valor de la semicircunferencia de la polea conductora es L2 = {L2:.2f} mm")
-    print(f"        El valor de la distancia entre los ejes de las poleas es L3 = {L3:.2f} mm")
-    print(f"        El resultado de la longitud de la correa es L = {L:.2f} mm\\n")
-
-    try:
-        img = mpimg.imread("longitud_correa.png")
-        plt.figure(figsize=(6, 3.2))
-        plt.imshow(img)
-        plt.axis("on")
-    except Exception:
-        fig, ax = plt.subplots(figsize=(6, 3))
-        c1 = plt.Circle((2.5, 2), 1.1, fill=False, color="#5c6bc0", lw=4)
-        c2 = plt.Circle((6.2, 2), 0.7, fill=False, color="#ec407a", lw=4)
-        ax.add_patch(c1)
-        ax.add_patch(c2)
-        ax.plot([2.5, 6.2], [3.1, 2.7], color="#29b6f6", lw=2)
-        ax.plot([2.5, 6.2], [0.9, 1.3], color="black", lw=2)
-        ax.set_xlim(0.5, 8)
-        ax.set_ylim(0.2, 3.8)
-        ax.set_aspect("equal")
-        ax.text(1.5, 0.4, f"POLEA CONDUCIDA\\nL1 = {L1} mm", fontsize=8)
-        ax.text(5.3, 0.4, f"POLEA CONDUCTORA\\nL2 = {L2} mm", fontsize=8)
-
-    plt.show()
-    continuar = input("Desea continuar? S / N : ")
-`,
-      "grafica.py": `import numpy as np
-import matplotlib.pyplot as plt
-
-t = np.linspace(0, 2 * np.pi, 200)
-y = np.sin(2 * t) * np.exp(-0.2 * t)
-
-plt.figure(figsize=(6, 3.5))
-plt.plot(t, y, color="#e024ff", linewidth=2.5, label="Amortiguamiento")
-plt.title("Respuesta del sistema mecánico")
-plt.xlabel("Tiempo (s)")
-plt.ylabel("Amplitud")
-plt.grid(True, alpha=0.3)
-plt.legend()
-plt.show()
-`,
-      "dibujo_turtle.py": `import turtle
-
-t = turtle.Turtle()
-t.speed(5)
-t.pensize(2)
-
-colores = ["#e024ff", "#00f0ff", "#4af626", "#ffbe0b"]
-for i in range(36):
-    t.color(colores[i % len(colores)])
-    for _ in range(4):
-        t.forward(90)
-        t.right(90)
-    t.right(10)
-
-print("¡Dibujo Turtle completado!")
-`
-    };
-
-    // ==========================================
-    // 2. LECTURA DE PARÁMETROS DE URL (?ej=...&modo=...)
-    // ==========================================
+    // Identificador opcional por URL (?id=ia-consola) para guardar por separado en cada iframe
     const urlParams = new URLSearchParams(window.location.search);
-    const ejParam = urlParams.get("ej");
-    const modoParam = (urlParams.get("modo") || "consola").toLowerCase();
+    const editorId = (urlParams.get("id") || "default").replace(/[^a-zA-Z0-9_-]/g, "_");
 
-    let DEFAULT_FILES = DEFAULT_STANDALONE_FILES;
-    let contextId = "standalone";
+    const STORAGE_KEY = `mi_editor_python_files_${editorId}`;
+    const ACTIVE_KEY = `mi_editor_python_active_${editorId}`;
 
-    if (ejParam && EJERCICIOS_CATALOGO[ejParam]) {
-      const ejObj = EJERCICIOS_CATALOGO[ejParam];
-      const modoValido = ejObj[modoParam] ? modoParam : "consola";
-      DEFAULT_FILES = ejObj[modoValido];
-      contextId = `${ejParam}_${modoValido}`;
+    const DEFAULT_FILES = {
+      "main.py": `print("Hola mundo")\n`
+    };
 
-      document.getElementById("editor-title").textContent = ejObj.titulo;
-      const badge = document.getElementById("editor-badge");
-      badge.style.display = "inline-block";
-      badge.textContent = modoValido === "gui" ? "MODO GUI / GRÁFICO" : "MODO CONSOLA INTERACTIVA";
-    }
-
-    // Llaves únicas en localStorage por ejercicio y modo
-    const STORAGE_KEY = `mi_editor_python_files_${contextId}_v1`;
-    const ACTIVE_KEY = `mi_editor_python_active_${contextId}_v1`;
-
-    // ==========================================
-    // 3. VARIABLES GLOBALES Y GESTIÓN DE PESTAÑAS
-    // ==========================================
     let pyodide = null;
     const runBtn = document.getElementById("run-btn");
     const clearBtn = document.getElementById("clear-btn");
@@ -694,7 +448,7 @@ print("¡Dibujo Turtle completado!")
       newBtn.className = "btn-new-tab";
       newBtn.textContent = "+ Nuevo .py";
       newBtn.addEventListener("click", () => {
-        const nombre = prompt("Nombre del nuevo archivo (ej. engranajes.py):");
+        const nombre = prompt("Nombre del nuevo archivo (ej. mecanismo.py):");
         if (!nombre) return;
         const validName = normalizeFileName(nombre);
         if (!validName) return;
@@ -703,7 +457,7 @@ print("¡Dibujo Turtle completado!")
           return;
         }
         files[activeFile] = editor.getValue();
-        files[validName] = `# Archivo: ${validName}\n\n`;
+        files[validName] = `print("Hola mundo")\n`;
         activeFile = validName;
         editor.setValue(files[activeFile]);
         persistFiles();
@@ -717,9 +471,6 @@ print("¡Dibujo Turtle completado!")
       }
     }
 
-    // ==========================================
-    // 4. AUTOCOMPLETADO Y CODEMIRROR
-    // ==========================================
     const PYTHON_WORDS = [
       "False", "None", "True", "and", "as", "assert", "async", "await", "break",
       "class", "continue", "def", "del", "elif", "else", "except", "finally",
@@ -783,9 +534,6 @@ print("¡Dibujo Turtle completado!")
       }
     });
 
-    // ==========================================
-    // 5. CONSOLA INTERACTIVA (TEXTO, INPUTS E IMÁGENES)
-    // ==========================================
     function appendConsoleText(text, isError = false) {
       const div = document.createElement("div");
       div.className = "console-line" + (isError ? " error-text" : "");
@@ -853,9 +601,7 @@ print("¡Dibujo Turtle completado!")
         ctx.clearRect(0, 0, turtleCanvas.width, turtleCanvas.height);
         turtleCanvas.style.display = "none";
       },
-      push(cmd) {
-        this.commands.push(cmd);
-      },
+      push(cmd) { this.commands.push(cmd); },
       render() {
         if (this.commands.length === 0) return;
         turtleCanvas.style.display = "block";
@@ -904,9 +650,6 @@ print("¡Dibujo Turtle completado!")
       }
     }
 
-    // ==========================================
-    // 6. MOTOR PYODIDE
-    // ==========================================
     const TURTLE_MODULE_CODE = `
 import math
 import js
@@ -1092,9 +835,6 @@ builtins._async_input = _async_input
       }
     }
 
-    // ==========================================
-    // 7. EVENTOS DE HERRAMIENTAS
-    // ==========================================
     runBtn.addEventListener("click", runPython);
 
     clearBtn.addEventListener("click", () => {
@@ -1123,13 +863,13 @@ builtins._async_input = _async_input
     });
 
     restoreSamplesBtn.addEventListener("click", () => {
-      if (confirm("¿Deseas restaurar el código original de este ejercicio?")) {
+      if (confirm("¿Deseas reiniciar el editor a Hola mundo?")) {
         files = { ...DEFAULT_FILES };
-        activeFile = Object.keys(files)[0];
+        activeFile = "main.py";
         editor.setValue(files[activeFile]);
         persistFiles();
         renderTabs();
-        statusEl.textContent = "Código original restaurado.";
+        statusEl.textContent = "Código reiniciado.";
       }
     });
 
