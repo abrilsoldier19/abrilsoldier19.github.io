@@ -784,9 +784,9 @@ if "" not in sys.path:
       try {
         await preloadReferencedImages(rawCode);
 
-        if (/\b(matplotlib|numpy|PIL)\b/.test(rawCode)) {
+        if (/\b(matplotlib|numpy|PIL|plt|np)\b/.test(rawCode)) {
           statusEl.textContent = "Cargando librerías científicas (NumPy / Matplotlib)...";
-          await pyodide.loadPackagesFromImports(rawCode);
+          await pyodide.loadPackage(["matplotlib", "numpy"]);
 
           await pyodide.runPythonAsync(`
 import matplotlib
