@@ -143,7 +143,7 @@
     }
 
     .CodeMirror {
-      height: 280px;
+      height: 290px;
       font-family: 'Fira Code', 'Consolas', monospace;
       font-size: 14.5px;
       line-height: 1.5;
@@ -167,7 +167,7 @@
 
     .controls {
       display: flex;
-      gap: 10px;
+      gap: 9px;
       align-items: center;
       margin-bottom: 10px;
       flex-wrap: wrap;
@@ -176,8 +176,8 @@
     button.action-btn {
       border: none;
       border-radius: 8px;
-      padding: 9px 15px;
-      font-size: 0.9rem;
+      padding: 9px 14px;
+      font-size: 0.88rem;
       font-weight: 600;
       cursor: pointer;
       transition: transform 0.1s, opacity 0.2s;
@@ -190,6 +190,11 @@
       background: linear-gradient(90deg, #d414ff, #9b1dff);
       color: white;
       box-shadow: 0 0 12px rgba(212, 20, 255, 0.4);
+    }
+
+    .btn-cloud-official {
+      background: linear-gradient(90deg, #00b4d8, #0077b6);
+      color: white;
     }
 
     .btn-secondary { background-color: var(--btn-secondary); color: var(--text-main); }
@@ -297,7 +302,7 @@
     </header>
 
     <div class="section-title">
-      <span>Archivos del proyecto</span>
+      <span>Archivos del proyecto <small id="exercise-badge" style="color: var(--neon-cyan); font-weight: 400;"></small></span>
       <span class="shortcut-hint">Doble clic en pestaña: Renombrar | Ctrl + Enter: Ejecutar</span>
     </div>
 
@@ -310,13 +315,14 @@
     <div class="controls">
       <button id="run-btn" class="action-btn btn-run" disabled>⏳ Cargando Python...</button>
       <button id="clear-btn" class="action-btn btn-secondary">Limpiar consola</button>
-      <button id="download-btn" class="action-btn btn-outline" title="Descargar archivo .py actual">⬇ Descargar .py</button>
-      <button id="reset-env-btn" class="action-btn btn-outline" title="Reiniciar memoria y librerías de Python">🔄 Reiniciar entorno</button>
-      <button id="restore-samples-btn" class="action-btn btn-outline" title="Volver a Hola mundo">↺ Reiniciar código</button>
-      <span id="save-indicator" class="save-indicator">✓ Guardado localmente</span>
+      <button id="save-official-btn" class="action-btn btn-cloud-official" title="Guardar este código en Firestore para todos los visitantes">☁ Guardar en nube (Oficial)</button>
+      <button id="share-snippet-btn" class="action-btn btn-outline" title="Crear un enlace compartible en Firestore con tus cambios">🔗 Guardar copia y copiar enlace</button>
+      <button id="download-btn" class="action-btn btn-outline" title="Descargar archivo .py actual">⬇ .py</button>
+      <button id="restore-samples-btn" class="action-btn btn-outline" title="Volver a cargar el código guardado en Firestore">↺ Restaurar original</button>
+      <span id="save-indicator" class="save-indicator">✓ Sincronizado</span>
     </div>
 
-    <div id="status" class="status">Inicializando entorno Pyodide...</div>
+    <div id="status" class="status">Conectando con Firestore e inicializando Pyodide...</div>
 
     <div class="console-box">
       <h3>
@@ -328,23 +334,53 @@
     </div>
   </div>
 
+  <!-- CodeMirror y Pyodide -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/python/python.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/closebrackets.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/hint/show-hint.min.js"></script>
   <script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
 
-  <script>
+  <!-- Firebase SDK (App + Firestore) -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+    import {
+      getFirestore,
+      doc,
+      getDoc,
+      setDoc,
+      addDoc,
+      collection,
+      serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyBK7xNVQCzs_8A89iy4mD223jkY4F3iioE",
+      authDomain: "simulador-mecanismos-am-its.firebaseapp.com",
+      projectId: "simulador-mecanismos-am-its",
+      storageBucket: "simulador-mecanismos-am-its.firebasestorage.app",
+      messagingSenderId: "1039245732047",
+      appId: "1:1039245732047:web:cd977f822b0136cb766fba",
+      measurementId: "G-1MCSQNWJ1W"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
     if (window.self !== window.top) {
       document.body.classList.add("in-iframe");
     }
 
-    // Identificador opcional por URL (?id=ia-consola) para guardar por separado en cada iframe
     const urlParams = new URLSearchParams(window.location.search);
-    const editorId = (urlParams.get("id") || "default").replace(/[^a-zA-Z0-9_-]/g, "_");
+    const exerciseId = (urlParams.get("id") || "general").replace(/[^a-zA-Z0-9_-]/g, "_");
+    const snippetId = urlParams.get("snippet");
 
-    const STORAGE_KEY = `mi_editor_python_files_${editorId}`;
-    const ACTIVE_KEY = `mi_editor_python_active_${editorId}`;
+    document.getElementById("exercise-badge").textContent = snippetId
+      ? `[Copia: ${snippetId}]`
+      : `[ID: ${exerciseId}]`;
+
+    const STORAGE_KEY = `mi_editor_python_files_${exerciseId}`;
+    const ACTIVE_KEY = `mi_editor_python_active_${exerciseId}`;
 
     const DEFAULT_FILES = {
       "main.py": `print("Hola mundo")\n`
@@ -353,24 +389,22 @@
     let pyodide = null;
     const runBtn = document.getElementById("run-btn");
     const clearBtn = document.getElementById("clear-btn");
+    const saveOfficialBtn = document.getElementById("save-official-btn");
+    const shareSnippetBtn = document.getElementById("share-snippet-btn");
     const downloadBtn = document.getElementById("download-btn");
-    const resetEnvBtn = document.getElementById("reset-env-btn");
     const restoreSamplesBtn = document.getElementById("restore-samples-btn");
     const statusEl = document.getElementById("status");
     const consoleStream = document.getElementById("console-stream");
     const turtleCanvas = document.getElementById("turtle-canvas");
-
-    let files = JSON.parse(localStorage.getItem(STORAGE_KEY)) || { ...DEFAULT_FILES };
-    let activeFile = localStorage.getItem(ACTIVE_KEY);
-    if (!activeFile || !files[activeFile]) {
-      activeFile = Object.keys(files)[0];
-    }
-
     const tabsBar = document.getElementById("tabs-bar");
     const saveIndicator = document.getElementById("save-indicator");
-    let saveTimeout = null;
 
-    function persistFiles() {
+    let files = { ...DEFAULT_FILES };
+    let activeFile = "main.py";
+    let saveTimeout = null;
+    let isLoadingData = false;
+
+    function persistLocal() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(files));
       localStorage.setItem(ACTIVE_KEY, activeFile);
       saveIndicator.textContent = "✓ Guardado localmente";
@@ -400,7 +434,7 @@
             files[activeFile] = editor.getValue();
             activeFile = filename;
             editor.setValue(files[activeFile]);
-            persistFiles();
+            persistLocal();
             renderTabs();
           }
         });
@@ -417,7 +451,7 @@
           files[validName] = files[filename];
           delete files[filename];
           activeFile = validName;
-          persistFiles();
+          persistLocal();
           renderTabs();
         });
 
@@ -434,7 +468,7 @@
                 activeFile = Object.keys(files)[0];
                 editor.setValue(files[activeFile]);
               }
-              persistFiles();
+              persistLocal();
               renderTabs();
             }
           });
@@ -460,7 +494,7 @@
         files[validName] = `print("Hola mundo")\n`;
         activeFile = validName;
         editor.setValue(files[activeFile]);
-        persistFiles();
+        persistLocal();
         renderTabs();
         editor.focus();
       });
@@ -518,19 +552,121 @@
       }
     });
 
-    editor.setValue(files[activeFile]);
-    renderTabs();
+    // Cargar desde Firestore:
+    // 1. Si hay ?snippet=... carga esa copia compartida
+    // 2. Si no, busca el ejercicio oficial en Firestore (ejercicios_base/{exerciseId})
+    // 3. Si aún no existe en Firestore, revisa localStorage o muestra Hola mundo
+    async function cargarDesdeFirestore(forzarNube = false) {
+      isLoadingData = true;
+      saveIndicator.textContent = "Cargando de Firestore...";
+
+      try {
+        if (snippetId) {
+          const snap = await getDoc(doc(db, "snippets", snippetId));
+          if (snap.exists() && snap.data().archivos) {
+            files = snap.data().archivos;
+            saveIndicator.textContent = "☁ Copia cargada de Firestore";
+          } else {
+            files = { ...DEFAULT_FILES };
+            saveIndicator.textContent = "⚠ Copia no encontrada";
+          }
+        } else {
+          const docRef = doc(db, "ejercicios_base", exerciseId);
+          const docSnap = await getDoc(docRef);
+
+          if (docSnap.exists() && docSnap.data().archivos) {
+            const localGuardados = !forzarNube ? JSON.parse(localStorage.getItem(STORAGE_KEY)) : null;
+            if (localGuardados) {
+              files = localGuardados;
+              saveIndicator.textContent = "✓ Edición local cargada";
+            } else {
+              files = docSnap.data().archivos;
+              saveIndicator.textContent = "☁ Código oficial (Firestore)";
+            }
+          } else {
+            const localGuardados = !forzarNube ? JSON.parse(localStorage.getItem(STORAGE_KEY)) : null;
+            files = localGuardados || { ...DEFAULT_FILES };
+            saveIndicator.textContent = "Nuevo ejercicio (sin guardar en nube)";
+          }
+        }
+      } catch (err) {
+        console.error("Error leyendo Firestore:", err);
+        const localGuardados = JSON.parse(localStorage.getItem(STORAGE_KEY));
+        files = localGuardados || { ...DEFAULT_FILES };
+        saveIndicator.textContent = "⚠ Modo sin conexión (local)";
+      }
+
+      activeFile = localStorage.getItem(ACTIVE_KEY);
+      if (!activeFile || !files[activeFile]) {
+        activeFile = Object.keys(files)[0];
+      }
+
+      editor.setValue(files[activeFile]);
+      renderTabs();
+      isLoadingData = false;
+    }
 
     editor.on("change", () => {
+      if (isLoadingData) return;
       files[activeFile] = editor.getValue();
-      saveIndicator.textContent = "Guardando...";
+      saveIndicator.textContent = "Guardando localmente...";
       clearTimeout(saveTimeout);
-      saveTimeout = setTimeout(persistFiles, 350);
+      saveTimeout = setTimeout(persistLocal, 350);
     });
 
     editor.on("inputRead", (cm, change) => {
       if (change.origin === "+input" && /[a-zA-Z_]/.test(change.text[0])) {
         cm.showHint({ hint: pythonHint, completeSingle: false });
+      }
+    });
+
+    // Guardar como ejercicio oficial en Firestore (visible para todos)
+    saveOfficialBtn.addEventListener("click", async () => {
+      files[activeFile] = editor.getValue();
+      saveOfficialBtn.disabled = true;
+      saveIndicator.textContent = "Subiendo a Firestore...";
+      try {
+        await setDoc(doc(db, "ejercicios_base", exerciseId), {
+          archivos: files,
+          actualizado: serverTimestamp()
+        });
+        localStorage.removeItem(STORAGE_KEY);
+        saveIndicator.textContent = "☁ Guardado en Firestore para todos";
+        statusEl.textContent = `Ejercicio "${exerciseId}" guardado en la nube. Todos los visitantes verán este código.`;
+      } catch (err) {
+        console.error(err);
+        saveIndicator.textContent = "❌ Error al guardar";
+        statusEl.textContent = "Error al guardar en Firestore (revisa las reglas de seguridad): " + err.message;
+      } finally {
+        saveOfficialBtn.disabled = false;
+      }
+    });
+
+    // Guardar copia tipo Trinket y generar enlace compartible
+    shareSnippetBtn.addEventListener("click", async () => {
+      files[activeFile] = editor.getValue();
+      shareSnippetBtn.disabled = true;
+      saveIndicator.textContent = "Creando enlace...";
+      try {
+        const docRef = await addDoc(collection(db, "snippets"), {
+          ejercicioOrigen: exerciseId,
+          archivos: files,
+          creado: serverTimestamp()
+        });
+        const shareUrl = new URL(window.location.href);
+        shareUrl.searchParams.set("id", exerciseId);
+        shareUrl.searchParams.set("snippet", docRef.id);
+        window.history.replaceState({}, "", shareUrl.toString());
+        document.getElementById("exercise-badge").textContent = `[Copia: ${docRef.id}]`;
+
+        await navigator.clipboard.writeText(shareUrl.toString());
+        saveIndicator.textContent = "🔗 Enlace guardado y copiado";
+        statusEl.textContent = `Copia guardada en la nube (${docRef.id}) y enlace copiado al portapapeles.`;
+      } catch (err) {
+        console.error(err);
+        statusEl.textContent = "Error al crear copia en Firestore: " + err.message;
+      } finally {
+        shareSnippetBtn.disabled = false;
       }
     });
 
@@ -756,7 +892,7 @@ if "" not in sys.path:
 `);
         runBtn.disabled = false;
         runBtn.textContent = "▶ Ejecutar " + activeFile;
-        statusEl.textContent = "Entorno Python listo.";
+        statusEl.textContent = "Entorno Python y Firestore listos.";
       } catch (err) {
         console.error(err);
         statusEl.textContent = "Error al cargar Python: " + err.message;
@@ -773,7 +909,7 @@ if "" not in sys.path:
     async function runPython() {
       if (!pyodide) return;
       files[activeFile] = editor.getValue();
-      persistFiles();
+      persistLocal();
 
       consoleStream.innerHTML = "";
       window._turtleBridge.reset();
@@ -855,24 +991,16 @@ builtins._async_input = _async_input
       statusEl.textContent = `Archivo ${activeFile} descargado.`;
     });
 
-    resetEnvBtn.addEventListener("click", async () => {
-      consoleStream.innerHTML = "";
-      window._turtleBridge.reset();
-      await initPyodide();
-      statusEl.textContent = "Entorno Python reiniciado desde cero.";
-    });
-
-    restoreSamplesBtn.addEventListener("click", () => {
-      if (confirm("¿Deseas reiniciar el editor a Hola mundo?")) {
-        files = { ...DEFAULT_FILES };
-        activeFile = "main.py";
-        editor.setValue(files[activeFile]);
-        persistFiles();
-        renderTabs();
-        statusEl.textContent = "Código reiniciado.";
+    restoreSamplesBtn.addEventListener("click", async () => {
+      if (confirm("¿Deseas restaurar el código oficial guardado en Firestore?")) {
+        localStorage.removeItem(STORAGE_KEY);
+        localStorage.removeItem(ACTIVE_KEY);
+        await cargarDesdeFirestore(true);
+        statusEl.textContent = "Código oficial restaurado desde Firestore.";
       }
     });
 
+    cargarDesdeFirestore(false);
     initPyodide();
   </script>
 </body>
