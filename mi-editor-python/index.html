@@ -769,22 +769,38 @@
     };
 
     async function preloadReferencedImages(code) {
-      const imgMatches = code.match(/['"]([^'"]+\.(?:png|jpg|jpeg|PNG|JPG|JPEG))['"]/g) || [];
-      for (const rawMatch of imgMatches) {
-        const filename = rawMatch.slice(1, -1);
-        const candidatePaths = [filename, `../${filename}`, `../img/${filename}`, `img/${filename}`];
-        for (const url of candidatePaths) {
-          try {
-            const resp = await fetch(url);
-            if (resp.ok) {
-              const buffer = await resp.arrayBuffer();
-              pyodide.FS.writeFile(filename, new Uint8Array(buffer));
-              break;
-            }
-          } catch (_) {}
+  const imgMatches = code.match(/['"]([^'"]+\.(?:png|jpg|jpeg|PNG|JPG|JPEG|gif|GIF))['"]/g) || [];
+  for (const rawMatch of imgMatches) {
+    const rawPath = rawMatch.slice(1, -1);
+    const filename = rawPath.split('/').pop(); // Extrae solo el nombre (ej. "polea.png")
+
+    const candidatePaths = [
+      rawPath,
+      `static/${filename}`,
+      `../static/${filename}`,
+      `../../static/${filename}`,
+      `../static/img/${filename}`,
+      `../img/${filename}`,
+      `img/${filename}`
+    ];
+
+    for (const url of candidatePaths) {
+      try {
+        const resp = await fetch(url);
+        if (resp.ok) {
+          const buffer = await resp.arrayBuffer();
+          // Crea el directorio en Pyodide si en Python escribiste 'static/imagen.png'
+          if (rawPath.includes('/')) {
+            const dir = rawPath.substring(0, rawPath.lastIndexOf('/'));
+            pyodide.FS.mkdirTree(dir);
+          }
+          pyodide.FS.writeFile(rawPath, new Uint8Array(buffer));
+          break;
         }
-      }
+      } catch (_) {}
     }
+  }
+}
 
     const TURTLE_MODULE_CODE = `
 import math
