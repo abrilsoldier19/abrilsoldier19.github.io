@@ -623,6 +623,63 @@ class _SimpleDialog:
         return float(v) if v is not None else None
 
 simpledialog = _SimpleDialog()
+
+class _Combobox(Entry):
+    def __init__(self, master=None, values=None, **kwargs):
+        kwargs.pop("state", None)
+        super().__init__(master, **kwargs)
+        self._values = list(values) if values else []
+        if self._values and not self.get():
+            self.insert(0, str(self._values[0]))
+    def current(self, index=None):
+        if index is not None and 0 <= index < len(self._values):
+            self.delete(0, END)
+            self.insert(0, str(self._values[index]))
+        return 0
+    def configure(self, **kwargs):
+        if "values" in kwargs:
+            self._values = list(kwargs.pop("values"))
+        super().configure(**kwargs)
+    config = configure
+
+class _Progressbar(Widget):
+    def __init__(self, master=None, **kwargs):
+        super().__init__(master, tag="progress", **kwargs)
+        js._tkBridge.setAttr(self.id, "max", str(kwargs.get("maximum", 100)))
+        js._tkBridge.setAttr(self.id, "value", str(kwargs.get("value", 0)))
+    def step(self, amount=1.0):
+        cur = float(js._tkBridge.getValue(self.id) or 0)
+        js._tkBridge.setAttr(self.id, "value", str(cur + amount))
+
+class _Separator(Widget):
+    def __init__(self, master=None, **kwargs):
+        super().__init__(master, tag="hr", **kwargs)
+        self._apply_styles({"width": "100%", "borderColor": "rgba(224,36,255,0.35)", "margin": "6px 0"})
+
+class _TtkStyle:
+    def __init__(self, *args, **kwargs): pass
+    def theme_use(self, *args, **kwargs): pass
+    def configure(self, *args, **kwargs): pass
+    def map(self, *args, **kwargs): pass
+
+class _TtkModule:
+    Frame = Frame
+    LabelFrame = Frame
+    Label = Label
+    Button = Button
+    Entry = Entry
+    Checkbutton = Checkbutton
+    Radiobutton = Radiobutton
+    Scrollbar = Scrollbar
+    Combobox = _Combobox
+    Progressbar = _Progressbar
+    Separator = _Separator
+    Notebook = Frame
+    Style = _TtkStyle
+    def __getattr__(self, name):
+        return Frame
+
+ttk = _TtkModule()
 `;
 
 export function initTkBridge(appendConsoleText) {
