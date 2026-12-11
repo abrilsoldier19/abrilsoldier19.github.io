@@ -631,10 +631,16 @@ class Canvas(Widget):
         self._redraw()
         return len(self._items)
 
-    def create_window(self, x, y, window=None, **kwargs):
+    def create_window(self, *coords, window=None, **kwargs):
         if window is not None and self.master and getattr(self.master, "id", None):
             js._tkBridge.elements[self.master.id].appendChild(js._tkBridge.elements[window.id])
             js._tkBridge.elements[self.id].style.display = "none"
+            # Habilita scroll vertical en el contenedor cuando hay muchos campos
+            js._tkBridge.setStyle(window.id, js.Object.fromEntries([
+                ["maxHeight", "410px"],
+                ["overflowY", "auto"],
+                ["width", "340px"]
+            ]))
         return 1
 
     def delete(self, tag_or_id):
