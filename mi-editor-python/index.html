@@ -11,6 +11,25 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/hint/show-hint.min.css" />
 
   <style>
+    /* Selección en el editor de código (CodeMirror) */
+    .CodeMirror-selected {
+      background: #7700ff !important; /* Morado vibrante como en la captura */
+    }
+    .CodeMirror-focused .CodeMirror-selected {
+      background: #7700ff !important;
+    }
+    .CodeMirror-line::selection,
+    .CodeMirror-line > span::selection,
+    .CodeMirror-line > span > span::selection {
+      background: #7700ff !important;
+      color: #ffffff !important;
+    }
+
+    /* Selección en el resto de la página y en la consola */
+    ::selection {
+      background: #7700ff;
+      color: #ffffff;
+    }
     :root {
       --bg-outer: #0d0714;
       --bg-panel: #13161f;
