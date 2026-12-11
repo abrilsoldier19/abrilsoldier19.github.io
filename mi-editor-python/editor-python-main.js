@@ -373,6 +373,7 @@ async function initPyodideEngine() {
     });
     pyodide.FS.writeFile("turtle.py", TURTLE_MODULE_CODE);
     pyodide.FS.writeFile("tkinter.py", TKINTER_MODULE_CODE);
+    pyodide.FS.writeFile("tkinter_unblur.py", "def blur(*args, **kwargs): pass\ndef unblur(*args, **kwargs): pass\ndef __getattr__(name): return lambda *a, **kw: None\n");
     await pyodide.runPythonAsync(`
 import sys
 if "" not in sys.path:
@@ -453,6 +454,7 @@ sys.modules["matplotlib.backends.backend_tkagg"] = tkagg_mod
 
     pyodide.FS.writeFile("turtle.py", TURTLE_MODULE_CODE);
     pyodide.FS.writeFile("tkinter.py", TKINTER_MODULE_CODE);
+    pyodide.FS.writeFile("tkinter_unblur.py", "def blur(*args, **kwargs): pass\ndef unblur(*args, **kwargs): pass\ndef __getattr__(name): return lambda *a, **kw: None\n");
     for (const [fname, content] of Object.entries(files)) {
       pyodide.FS.writeFile(fname, content);
     }
