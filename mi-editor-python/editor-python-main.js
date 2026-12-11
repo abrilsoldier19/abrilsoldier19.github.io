@@ -377,18 +377,7 @@ async function initPyodideEngine() {
     pyodide.FS.writeFile("turtle.py", TURTLE_MODULE_CODE);
     pyodide.FS.writeFile("tkinter.py", TKINTER_MODULE_CODE);
     pyodide.FS.writeFile("tkinter_ttk.py", "from tkinter import ttk\nfrom tkinter.ttk import *\n");
-    pyodide.FS.writeFile("tkinter_unblur.py", `
-import tkinter as _tk
-def _smart_stub(*args, **kwargs):
-    for a in args:
-        if isinstance(a, _tk.Widget):
-            return a
-    return _tk.Tk()
-blur = _smart_stub
-unblur = _smart_stub
-def __getattr__(name):
-    return _smart_stub
-`);
+    pyodide.FS.writeFile("tkinter_unblur.py", "from tkinter import *\n");
     await pyodide.runPythonAsync(`
 import sys
 if "" not in sys.path:
@@ -470,24 +459,14 @@ sys.modules["matplotlib.backends.backend_tkagg"] = tkagg_mod
     pyodide.FS.writeFile("turtle.py", TURTLE_MODULE_CODE);
     pyodide.FS.writeFile("tkinter.py", TKINTER_MODULE_CODE);
     pyodide.FS.writeFile("tkinter_ttk.py", "from tkinter import ttk\nfrom tkinter.ttk import *\n");
-    pyodide.FS.writeFile("tkinter_unblur.py", `
-import tkinter as _tk
-def _smart_stub(*args, **kwargs):
-    for a in args:
-        if isinstance(a, _tk.Widget):
-            return a
-    return _tk.Tk()
-blur = _smart_stub
-unblur = _smart_stub
-def __getattr__(name):
-    return _smart_stub
-`);
+    pyodide.FS.writeFile("tkinter_unblur.py", "from tkinter import *\n");
     for (const [fname, content] of Object.entries(files)) {
       pyodide.FS.writeFile(fname, content);
     }
 
     await pyodide.runPythonAsync(`
-import builtins, js
+import builtins, js, tkinter as _tk
+builtins.tk = _tk
 async def _async_input(prompt=""):
     return await js._consoleInput(str(prompt))
 builtins._async_input = _async_input

@@ -3,6 +3,9 @@ export const TKINTER_MODULE_CODE = `
 import js
 import json
 import base64
+import io
+import sys
+import types
 from pyodide.ffi import create_proxy
 
 TOP = "top"
@@ -50,7 +53,7 @@ def _parse_font(font_val):
         return {}
     if isinstance(font_val, str):
         parts = font_val.split()
-        res = {"fontFamily": parts[0]}
+        res = {"fontFamily": f"'{parts[0]}', sans-serif"}
         if len(parts) > 1 and parts[1].isdigit():
             res["fontSize"] = f"{parts[1]}pt"
         if "bold" in parts:
@@ -61,7 +64,7 @@ def _parse_font(font_val):
     if isinstance(font_val, (tuple, list)):
         res = {}
         if len(font_val) >= 1:
-            res["fontFamily"] = str(font_val[0])
+            res["fontFamily"] = f"'{font_val[0]}', sans-serif"
         if len(font_val) >= 2:
             res["fontSize"] = f"{font_val[1]}pt"
         if len(font_val) >= 3:
@@ -132,10 +135,36 @@ class Widget:
         self._variable = None
         self._value = kwargs.get("value", None)
         self._proxies = []
+        self._text_cache = ""
+        self._image_cache = None
+        self._compound = kwargs.get("compound", None)
         self.configure(**kwargs)
 
     def _apply_styles(self, styles):
         js._tkBridge.setStyle(self.id, js.Object.fromEntries(list(styles.items())))
+
+    def _render_media_and_text(self):
+        img_obj = self._image_cache
+        txt = self._text_cache
+        if img_obj is not None and hasattr(img_obj, "_data_url") and img_obj._data_url:
+            if txt and self._compound == "center":
+                self._apply_styles({
+                    "position": "relative",
+                    "display": "inline-flex",
+                    "alignItems": "center",
+                    "justifyContent": "center",
+                    "padding": "0"
+                })
+                html = (
+                    f'<img src="{img_obj._data_url}" style="display:block; max-width:100%; height:auto; pointer-events:none;" />'
+                    f'<span style="position:absolute; inset:0; display:flex; align-items:center; justify-content:center; pointer-events:none;">{txt}</span>'
+                )
+                js._tkBridge.setAttr(self.id, "innerHTML", html)
+            else:
+                self._apply_styles({"position": "relative"})
+                js._tkBridge.setAttr(self.id, "innerHTML", f'<img src="{img_obj._data_url}" style="display:block; max-width:100%; height:auto;" />')
+        elif txt is not None:
+            js._tkBridge.setAttr(self.id, "textContent", str(txt))
 
     def configure(self, **kwargs):
         styles = {}
@@ -162,10 +191,8 @@ class Widget:
             a = str(kwargs["anchor"]).lower()
             if "w" in a:
                 styles["textAlign"] = "left"
-                styles["alignSelf"] = "flex-start"
             elif "e" in a:
                 styles["textAlign"] = "right"
-                styles["alignSelf"] = "flex-end"
             else:
                 styles["textAlign"] = "center"
         if "insertbackground" in kwargs:
@@ -178,8 +205,11 @@ class Widget:
             styles["border"] = "none"
         if "bd" in kwargs or "borderwidth" in kwargs:
             bw = kwargs.get("bd", kwargs.get("borderwidth", 1))
-            styles["borderWidth"] = f"{bw}px"
-            styles["borderStyle"] = "solid"
+            if int(bw) == 0:
+                styles["border"] = "none"
+            else:
+                styles["borderWidth"] = f"{bw}px"
+                styles["borderStyle"] = "solid"
         if "wraplength" in kwargs:
             styles["maxWidth"] = f"{kwargs['wraplength']}px"
             styles["whiteSpace"] = "normal"
@@ -190,12 +220,14 @@ class Widget:
             js._tkBridge.setAttr(self.id, "disabled", st == DISABLED)
             if st == READONLY:
                 js._tkBridge.setAttr(self.id, "readonly", "true")
+        if "compound" in kwargs:
+            self._compound = kwargs["compound"]
         if "text" in kwargs:
-            js._tkBridge.setAttr(self.id, "textContent", str(kwargs["text"]))
-        if "image" in kwargs and kwargs["image"] is not None:
-            img_obj = kwargs["image"]
-            if hasattr(img_obj, "_data_url"):
-                js._tkBridge.setAttr(self.id, "innerHTML", f'<img src="{img_obj._data_url}" style="max-width:100%; border-radius:6px;" />')
+            self._text_cache = str(kwargs["text"])
+        if "image" in kwargs:
+            self._image_cache = kwargs["image"]
+        if "text" in kwargs or "image" in kwargs or "compound" in kwargs:
+            self._render_media_and_text()
         if "textvariable" in kwargs and kwargs["textvariable"] is not None:
             tv = kwargs["textvariable"]
             self._textvariable = tv
@@ -221,11 +253,12 @@ class Widget:
             js._tkBridge.bindEvent(self.id, "click", px)
         if styles:
             self._apply_styles(styles)
+        return self
 
     config = configure
 
     def pack(self, **kwargs):
-        styles = {"display": "block"}
+        styles = {}
         if "padx" in kwargs:
             l, r = _pad_css(kwargs["padx"])
             styles["marginLeft"] = l
@@ -244,8 +277,14 @@ class Widget:
             styles["paddingBottom"] = b
         side = kwargs.get("side", TOP)
         if side in (LEFT, RIGHT):
-            styles["display"] = "inline-block"
-            styles["verticalAlign"] = "middle"
+            if self.master and hasattr(self.master, "_set_horizontal"):
+                self.master._set_horizontal()
+            styles["display"] = "inline-flex"
+            styles["flexDirection"] = "column"
+            styles["alignItems"] = "center"
+        else:
+            if not (self._image_cache and self._compound == "center"):
+                styles["display"] = "block"
         fill = kwargs.get("fill", NONE)
         if fill in (X, BOTH):
             styles["width"] = "100%"
@@ -268,10 +307,16 @@ class Widget:
         self._apply_styles(styles)
         return self
 
-    def place(self, x=0, y=0, relx=None, rely=None, width=None, height=None, **kwargs):
-        styles = {"position": "absolute"}
+    def place(self, x=0, y=0, relx=None, rely=None, width=None, height=None, anchor=None, **kwargs):
+        if self.master and getattr(self.master, "id", None):
+            js._tkBridge.setStyle(self.master.id, js.Object.fromEntries([["position", "relative"]]))
+        styles = {"position": "absolute", "zIndex": "2"}
         styles["left"] = f"{float(relx)*100}%" if relx is not None else f"{x}px"
         styles["top"] = f"{float(rely)*100}%" if rely is not None else f"{y}px"
+        if anchor == CENTER or anchor == "center":
+            styles["transform"] = "translate(-50%, -50%)"
+            styles["width"] = "92%"
+            styles["textAlign"] = "center"
         if width is not None:
             styles["width"] = f"{width}px"
         if height is not None:
@@ -315,6 +360,9 @@ class Widget:
         self._proxies.append(px)
         js._tkBridge.bindEvent(self.id, dom_ev, px)
 
+    def bind_all(self, sequence, func, add=None):
+        pass
+
 class Tk(Widget):
     def __init__(self):
         self.master = None
@@ -329,6 +377,7 @@ class Tk(Widget):
     def title(self, text):
         self._title = str(text)
         js._tkBridge.showRoot(self._title, self._width, self._height, self._bg)
+        return self
 
     def geometry(self, geo_str):
         try:
@@ -338,15 +387,17 @@ class Tk(Widget):
             js._tkBridge.showRoot(self._title, self._width, self._height, self._bg)
         except Exception:
             pass
+        return self
 
     def resizable(self, w=True, h=True):
-        pass
+        return self
 
     def configure(self, **kwargs):
         bg = kwargs.get("bg", kwargs.get("background"))
         if bg:
             self._bg = bg
             js._tkBridge.showRoot(self._title, self._width, self._height, self._bg)
+        return self
 
     config = configure
 
@@ -386,6 +437,16 @@ class Frame(Widget):
             "position": "relative"
         })
 
+    def _set_horizontal(self):
+        self._apply_styles({
+            "display": "flex",
+            "flexDirection": "row",
+            "flexWrap": "wrap",
+            "justifyContent": "center",
+            "alignItems": "flex-start",
+            "gap": "16px"
+        })
+
     def _ensure_grid(self):
         self._apply_styles({
             "display": "grid",
@@ -399,8 +460,8 @@ class Label(Widget):
     def __init__(self, master=None, **kwargs):
         super().__init__(master, tag="div", **kwargs)
         self._apply_styles({
-            "padding": "2px 4px",
-            "lineHeight": "1.35"
+            "lineHeight": "1.35",
+            "whiteSpace": "pre-line"
         })
 
 class Entry(Widget):
@@ -410,7 +471,8 @@ class Entry(Widget):
         self._apply_styles({
             "borderRadius": "5px",
             "outline": "none",
-            "boxSizing": "border-box"
+            "boxSizing": "border-box",
+            "padding": "4px 8px"
         })
         def _on_input(e):
             if self._textvariable is not None:
@@ -452,9 +514,10 @@ class Button(Widget):
     def __init__(self, master=None, **kwargs):
         super().__init__(master, tag="button", **kwargs)
         js._tkBridge.setAttr(self.id, "type", "button")
+        if not (self._image_cache and self._compound == "center"):
+            self._apply_styles({"padding": "6px 14px"})
         self._apply_styles({
-            "padding": "6px 14px",
-            "borderRadius": "6px",
+            "borderRadius": "18px",
             "cursor": "pointer",
             "transition": "opacity 0.15s, transform 0.1s"
         })
@@ -569,8 +632,8 @@ class Canvas(Widget):
         return len(self._items)
 
     def create_window(self, x, y, window=None, **kwargs):
-        if window is not None:
-            js.document.getElementById("tk-root-body").appendChild(js._tkBridge.elements[window.id])
+        if window is not None and self.master and getattr(self.master, "id", None):
+            js._tkBridge.elements[self.master.id].appendChild(js._tkBridge.elements[window.id])
             js._tkBridge.elements[self.id].style.display = "none"
         return 1
 
@@ -589,9 +652,14 @@ class Canvas(Widget):
         pass
 
 class PhotoImage:
-    def __init__(self, file=None, data=None):
+    def __init__(self, file=None, data=None, image=None):
         self._data_url = ""
-        if file:
+        if image is not None:
+            buf = io.BytesIO()
+            image.save(buf, format="PNG")
+            b64 = base64.b64encode(buf.getvalue()).decode("utf-8")
+            self._data_url = f"data:image/png;base64,{b64}"
+        elif file:
             try:
                 with open(file, "rb") as f:
                     b64 = base64.b64encode(f.read()).decode("utf-8")
@@ -680,6 +748,15 @@ class _TtkModule:
         return Frame
 
 ttk = _TtkModule()
+sys.modules["tkinter.ttk"] = ttk
+
+# Puente para PIL.ImageTk.PhotoImage
+imagetk_mod = types.ModuleType("PIL.ImageTk")
+class _PilPhotoImage(PhotoImage):
+    def __init__(self, image=None, size=None, **kwargs):
+        super().__init__(image=image)
+imagetk_mod.PhotoImage = _PilPhotoImage
+sys.modules["PIL.ImageTk"] = imagetk_mod
 `;
 
 export function initTkBridge(appendConsoleText) {
@@ -706,8 +783,8 @@ export function initTkBridge(appendConsoleText) {
       tkWindowContainer.style.display = "block";
       if (title) tkWindowTitle.textContent = title;
       if (bg) tkRootBody.style.backgroundColor = bg;
-      if (width) tkWindowContainer.style.width = width + "px";
-      if (height) tkWindowContainer.style.minHeight = height + "px";
+      if (width) tkWindowContainer.style.maxWidth = "100%";
+      if (height) tkWindowContainer.style.minHeight = Math.min(height, 560) + "px";
     },
     create(id, tag, parentId) {
       const el = document.createElement(tag);
