@@ -651,9 +651,19 @@ class Canvas(Widget):
     def yview_scroll(self, *args):
         pass
 
+class _DummyTkApp:
+    def call(self, *args):
+        return ""
+    def createcommand(self, *args):
+        pass
+
 class PhotoImage:
-    def __init__(self, file=None, data=None, image=None):
+    def __init__(self, file=None, data=None, image=None, **kwargs):
         self._data_url = ""
+        self.width = kwargs.get("width", 1)
+        self.height = kwargs.get("height", 1)
+        self.name = _next_id("img")
+        self.tk = _DummyTkApp()
         if image is not None:
             buf = io.BytesIO()
             image.save(buf, format="PNG")
@@ -667,6 +677,21 @@ class PhotoImage:
                 self._data_url = f"data:image/{ext};base64,{b64}"
             except Exception:
                 self._data_url = file
+        elif data:
+            if isinstance(data, bytes):
+                b64 = base64.b64encode(data).decode("utf-8")
+            else:
+                b64 = str(data)
+            self._data_url = f"data:image/png;base64,{b64}"
+
+    def __str__(self):
+        return self.name
+
+    def blank(self):
+        pass
+
+    def put(self, data, to=None):
+        pass
 
 class _MessageBox:
     def showinfo(self, title="Info", message=""):
@@ -754,7 +779,7 @@ sys.modules["tkinter.ttk"] = ttk
 imagetk_mod = types.ModuleType("PIL.ImageTk")
 class _PilPhotoImage(PhotoImage):
     def __init__(self, image=None, size=None, **kwargs):
-        super().__init__(image=image)
+        super().__init__(image=image, **kwargs)
 imagetk_mod.PhotoImage = _PilPhotoImage
 sys.modules["PIL.ImageTk"] = imagetk_mod
 `;

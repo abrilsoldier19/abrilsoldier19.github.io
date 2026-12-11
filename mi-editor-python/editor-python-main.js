@@ -453,6 +453,14 @@ class FigureCanvasTkAgg:
 
 tkagg_mod.FigureCanvasTkAgg = FigureCanvasTkAgg
 sys.modules["matplotlib.backends.backend_tkagg"] = tkagg_mod
+
+from tkinter import PhotoImage as _WebPhotoImage
+import PIL.ImageTk as _pil_itk
+class _FastWebPhotoImage(_WebPhotoImage):
+    def __init__(self, image=None, size=None, **kwargs):
+        super().__init__(image=image, **kwargs)
+_pil_itk.PhotoImage = _FastWebPhotoImage
+sys.modules["PIL.ImageTk"] = _pil_itk
 `);
     }
 
