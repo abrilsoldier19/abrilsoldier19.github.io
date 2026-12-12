@@ -1,4 +1,3 @@
-// tkinter-bridge.js
 export const TKINTER_MODULE_CODE = `
 import js
 import json
@@ -161,8 +160,12 @@ class Widget:
                 )
                 js._tkBridge.setAttr(self.id, "innerHTML", html)
             else:
-                self._apply_styles({"position": "relative"})
-                js._tkBridge.setAttr(self.id, "innerHTML", f'<img src="{img_obj._data_url}" style="display:block; max-width:100%; height:auto;" />')
+                self._apply_styles({
+                    "position": "relative",
+                    "display": "inline-block",
+                    "lineHeight": "0"
+                })
+                js._tkBridge.setAttr(self.id, "innerHTML", f'<img src="{img_obj._data_url}" style="display:block;" />')
         elif txt is not None:
             js._tkBridge.setAttr(self.id, "textContent", str(txt))
 
@@ -800,15 +803,31 @@ export function initTkBridge(appendConsoleText) {
     reset() {
       this.elements = {};
       tkRootBody.innerHTML = "";
+      tkRootBody.style.width = "";
+      tkRootBody.style.minHeight = "";
+      tkRootBody.style.transform = "";
+      tkRootBody.style.marginBottom = "";
+      tkRootBody.style.marginRight = "";
       tkWindowTitle.textContent = "tk";
       tkWindowContainer.style.display = "none";
     },
     showRoot(title, width, height, bg) {
       tkWindowContainer.style.display = "block";
+      tkWindowContainer.style.overflow = "hidden";
       if (title) tkWindowTitle.textContent = title;
       if (bg) tkRootBody.style.backgroundColor = bg;
-      if (width) tkWindowContainer.style.maxWidth = "100%";
-      if (height) tkWindowContainer.style.minHeight = Math.min(height, 560) + "px";
+
+      const targetW = width || 1100;
+      const targetH = height || 720;
+      const availableW = tkWindowContainer.clientWidth || 760;
+      const scale = Math.min(1, (availableW - 16) / targetW);
+
+      tkRootBody.style.width = targetW + "px";
+      tkRootBody.style.minHeight = targetH + "px";
+      tkRootBody.style.transformOrigin = "top left";
+      tkRootBody.style.transform = `scale(${scale})`;
+      tkRootBody.style.marginBottom = `-${targetH * (1 - scale)}px`;
+      tkRootBody.style.marginRight = `-${targetW * (1 - scale)}px`;
     },
     create(id, tag, parentId) {
       const el = document.createElement(tag);
@@ -862,9 +881,10 @@ export function initTkBridge(appendConsoleText) {
       const win = this.elements[windowId];
       if (master && win) {
         master.appendChild(win);
-        win.style.maxHeight = "410px";
+        win.style.maxHeight = "420px";
         win.style.overflowY = "auto";
         win.style.width = "340px";
+        win.style.lineHeight = "normal";
       }
       if (canvas) {
         canvas.style.display = "none";

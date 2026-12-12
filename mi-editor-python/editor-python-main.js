@@ -5,7 +5,7 @@ import {
   crearSnippetCompartible
 } from "./firebase-conexion-sync.js";
 import { TURTLE_MODULE_CODE, initTurtleBridge } from "./turtle-bridge.js";
-import { TKINTER_MODULE_CODE, initTkBridge } from "./tkinter-bridge.js";
+import { TKINTER_MODULE_CODE, initTkBridge } from "./tkinter-bridge.js?v=5";
 
 if (window.self !== window.top) {
   document.body.classList.add("in-iframe");
