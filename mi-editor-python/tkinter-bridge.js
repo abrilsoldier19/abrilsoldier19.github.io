@@ -633,14 +633,7 @@ class Canvas(Widget):
 
     def create_window(self, *coords, window=None, **kwargs):
         if window is not None and self.master and getattr(self.master, "id", None):
-            js._tkBridge.elements[self.master.id].appendChild(js._tkBridge.elements[window.id])
-            js._tkBridge.elements[self.id].style.display = "none"
-            # Habilita scroll vertical en el contenedor cuando hay muchos campos
-            js._tkBridge.setStyle(window.id, js.Object.fromEntries([
-                ["maxHeight", "410px"],
-                ["overflowY", "auto"],
-                ["width", "340px"]
-            ]))
+            js._tkBridge.mountWindow(self.master.id, self.id, window.id)
         return 1
 
     def delete(self, tag_or_id):
@@ -862,6 +855,20 @@ export function initTkBridge(appendConsoleText) {
     clearChildren(id) {
       const el = id ? this.elements[id] : tkRootBody;
       if (el) el.innerHTML = "";
+    },
+    mountWindow(masterId, canvasId, windowId) {
+      const master = this.elements[masterId];
+      const canvas = this.elements[canvasId];
+      const win = this.elements[windowId];
+      if (master && win) {
+        master.appendChild(win);
+        win.style.maxHeight = "410px";
+        win.style.overflowY = "auto";
+        win.style.width = "340px";
+      }
+      if (canvas) {
+        canvas.style.display = "none";
+      }
     },
     drawCanvas(id, cmds) {
       const canvas = this.elements[id];
