@@ -531,29 +531,29 @@ initPyodideEngine();
 // Zoom In / Zoom Out para el texto del editor de código
 // =========================================================
 (() => {
-  const codeEditorEl =
-    document.getElementById("python-editor") ||
-    document.getElementById("code-editor") ||
-    document.querySelector(".code-editor, textarea");
-
-  const lineNumbersEl =
-    document.getElementById("line-numbers") ||
-    document.querySelector(".line-numbers");
-
-  const highlightLayerEl =
-    document.getElementById("highlight-layer") ||
-    document.getElementById("highlighting") ||
-    document.querySelector(".code-highlight, pre code");
-
   const zoomLabelEl = document.getElementById("code-zoom-label");
   const btnZoomIn = document.getElementById("btn-code-zoom-in");
   const btnZoomOut = document.getElementById("btn-code-zoom-out");
   const btnZoomReset = document.getElementById("btn-code-zoom-reset");
 
-  if (!codeEditorEl) return;
+  // Selecciona todos los posibles elementos de código, resaltado y números de línea
+  function obtenerCapasEditor() {
+    const editorArea =
+      document.querySelector(".editor-container, .code-container, .editor-wrapper, .code-wrapper") ||
+      document.body;
 
-  const computedSize = parseFloat(window.getComputedStyle(codeEditorEl).fontSize) || 14;
-  const baseFontSize = Math.round(computedSize);
+    return Array.from(
+      editorArea.querySelectorAll(
+        "textarea, pre, code, .line-numbers, #line-numbers, #code-editor, #python-editor, #highlighting, #highlighting-content"
+      )
+    );
+  }
+
+  const capasIniciales = obtenerCapasEditor();
+  if (capasIniciales.length === 0) return;
+
+  const targetPrincipal = capasIniciales.find((el) => el.tagName === "TEXTAREA") || capasIniciales[0];
+  const baseFontSize = Math.round(parseFloat(window.getComputedStyle(targetPrincipal).fontSize)) || 14;
   let currentFontSize = Number(localStorage.getItem("py_editor_font_size")) || baseFontSize;
 
   function aplicarZoomEditor(nuevoTamano) {
@@ -561,11 +561,9 @@ initPyodideEngine();
     const lineHeightPx = Math.round(currentFontSize * 1.5);
     const porcentaje = Math.round((currentFontSize / baseFontSize) * 100);
 
-    [codeEditorEl, lineNumbersEl, highlightLayerEl].forEach((el) => {
-      if (el) {
-        el.style.fontSize = `${currentFontSize}px`;
-        el.style.lineHeight = `${lineHeightPx}px`;
-      }
+    obtenerCapasEditor().forEach((el) => {
+      el.style.setProperty("font-size", `${currentFontSize}px`, "important");
+      el.style.setProperty("line-height", `${lineHeightPx}px`, "important");
     });
 
     if (zoomLabelEl) {
@@ -575,7 +573,10 @@ initPyodideEngine();
     localStorage.setItem("py_editor_font_size", String(currentFontSize));
   }
 
-  // Aplicar tamaño guardado al cargar
+  // Inicializar en 100% real al cargar (limpia el 77% previo si quedó guardado)
+  if (!localStorage.getItem("py_editor_font_size")) {
+    currentFontSize = baseFontSize;
+  }
   aplicarZoomEditor(currentFontSize);
 
   btnZoomIn?.addEventListener("click", () => aplicarZoomEditor(currentFontSize + 2));
@@ -583,7 +584,7 @@ initPyodideEngine();
   btnZoomReset?.addEventListener("click", () => aplicarZoomEditor(baseFontSize));
 
   // Atajo con Ctrl + Rueda del ratón sobre el editor
-  codeEditorEl.addEventListener(
+  targetPrincipal.addEventListener(
     "wheel",
     (e) => {
       if (e.ctrlKey) {
