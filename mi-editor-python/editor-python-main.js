@@ -525,3 +525,72 @@ restoreSamplesBtn.addEventListener("click", async () => {
 
 cargarDatos(false);
 initPyodideEngine();
+
+
+// =========================================================
+// Zoom In / Zoom Out para el texto del editor de código
+// =========================================================
+(() => {
+  const codeEditorEl =
+    document.getElementById("python-editor") ||
+    document.getElementById("code-editor") ||
+    document.querySelector(".code-editor, textarea");
+
+  const lineNumbersEl =
+    document.getElementById("line-numbers") ||
+    document.querySelector(".line-numbers");
+
+  const highlightLayerEl =
+    document.getElementById("highlight-layer") ||
+    document.getElementById("highlighting") ||
+    document.querySelector(".code-highlight, pre code");
+
+  const zoomLabelEl = document.getElementById("code-zoom-label");
+  const btnZoomIn = document.getElementById("btn-code-zoom-in");
+  const btnZoomOut = document.getElementById("btn-code-zoom-out");
+  const btnZoomReset = document.getElementById("btn-code-zoom-reset");
+
+  if (!codeEditorEl) return;
+
+  const computedSize = parseFloat(window.getComputedStyle(codeEditorEl).fontSize) || 14;
+  const baseFontSize = Math.round(computedSize);
+  let currentFontSize = Number(localStorage.getItem("py_editor_font_size")) || baseFontSize;
+
+  function aplicarZoomEditor(nuevoTamano) {
+    currentFontSize = Math.min(28, Math.max(10, nuevoTamano));
+    const lineHeightPx = Math.round(currentFontSize * 1.5);
+    const porcentaje = Math.round((currentFontSize / baseFontSize) * 100);
+
+    [codeEditorEl, lineNumbersEl, highlightLayerEl].forEach((el) => {
+      if (el) {
+        el.style.fontSize = `${currentFontSize}px`;
+        el.style.lineHeight = `${lineHeightPx}px`;
+      }
+    });
+
+    if (zoomLabelEl) {
+      zoomLabelEl.textContent = `${porcentaje}%`;
+    }
+
+    localStorage.setItem("py_editor_font_size", String(currentFontSize));
+  }
+
+  // Aplicar tamaño guardado al cargar
+  aplicarZoomEditor(currentFontSize);
+
+  btnZoomIn?.addEventListener("click", () => aplicarZoomEditor(currentFontSize + 2));
+  btnZoomOut?.addEventListener("click", () => aplicarZoomEditor(currentFontSize - 2));
+  btnZoomReset?.addEventListener("click", () => aplicarZoomEditor(baseFontSize));
+
+  // Atajo con Ctrl + Rueda del ratón sobre el editor
+  codeEditorEl.addEventListener(
+    "wheel",
+    (e) => {
+      if (e.ctrlKey) {
+        e.preventDefault();
+        aplicarZoomEditor(currentFontSize + (e.deltaY < 0 ? 1 : -1));
+      }
+    },
+    { passive: false }
+  );
+})();

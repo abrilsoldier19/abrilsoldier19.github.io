@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/hint/show-hint.min.css" />
 
   <!-- Estilos propios del editor -->
-  <link rel="stylesheet" href="./editor-python.css" />
+  <link rel="stylesheet" href="./editor-python.css?v=5" />
 </head>
 <body>
   <div class="container">
@@ -23,6 +23,14 @@
     <div class="section-title">
       <span>Archivos del proyecto <small id="exercise-badge" style="color: var(--neon-cyan); font-weight: 400;"></small></span>
       <span class="shortcut-hint">Doble clic en pestaña: Renombrar | Ctrl + Enter: Ejecutar</span>
+    </div>
+
+    <div class="editor-zoom-bar">
+      <span class="editor-zoom-title">Texto:</span>
+      <button type="button" id="btn-code-zoom-out" class="editor-zoom-btn" title="Alejar texto (Ctrl -)">A-</button>
+      <span id="code-zoom-label" class="editor-zoom-label">100%</span>
+      <button type="button" id="btn-code-zoom-in" class="editor-zoom-btn" title="Acercar texto (Ctrl +)">A+</button>
+      <button type="button" id="btn-code-zoom-reset" class="editor-zoom-btn editor-zoom-btn--reset" title="Restablecer tamaño">100%</button>
     </div>
 
     <div id="tabs-bar" class="tabs-bar"></div>
