@@ -212,10 +212,8 @@ function myfunc(event)
         {
             var table = document.getElementById("dataTable");
 
-            if (!table) {
-                console.error("No se encontró la tabla con el id 'dataTable'");
-                return;
-            }
+            if (!table) return;
+            
             var newRow = table.insertRow();
 
             var cell1 = newRow.insertCell();
@@ -240,14 +238,17 @@ function myfunc(event)
             });
             cell5.appendChild(editButton);
         }
+        
         function mostrarDatosEnTabla() {
-            var savedData = localStorage.getItem('userData');
-            if (savedData) {
-                var parsedData = JSON.parse(savedData);
-                parsedData.forEach(function (data) {
-                    addRowToTable(data.nombre, data.grupo, data.especialidad, data.fecha);
-                });
-            }
+          if (!document.getElementById("dataTable")) return; // Verificar si la tabla existe antes de continuar
+
+          var savedData = localStorage.getItem('userData');
+          if (savedData) {
+              var parsedData = JSON.parse(savedData);
+              parsedData.forEach(function (data) {
+                  addRowToTable(data.nombre, data.grupo, data.especialidad, data.fecha);
+              });
+          }
         }
 
         function editarFila(row) 
