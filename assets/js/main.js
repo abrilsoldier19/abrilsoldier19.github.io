@@ -33,7 +33,7 @@ function operacion_ia() {
         function mostrarImagen_ia() {
             var imageContainer = document.getElementById('imageContainer');
             var image = document.createElement('img');
-            image.src = '/static/ia)_relacion_transmision.JPG'; // Reemplaza con la ruta de tu imagen
+            image.src = '/static/ia%29_relacion_transmision.JPG'; // Reemplaza con la ruta de tu imagen
             image.style.width = '350px'; // Set the desired width
             image.style.height = '250px';
         
@@ -73,7 +73,7 @@ function operacion_ia() {
         function mostrarImagen_iia() {
             var imageContainer = document.getElementById('imageContainer');
             var image = document.createElement('img');
-            image.src = '/static/iia)velocidad_eje.JPG'; // Reemplaza con la ruta de tu imagen
+            image.src = '/static/iia%29velocidad_eje.JPG'; // Reemplaza con la ruta de tu imagen
             image.style.width = '350px'; // Set the desired width
             image.style.height = '250px';
         
@@ -155,7 +155,7 @@ function operacion() {
         function mostrarImagen() {
         var imageContainer = document.getElementById('imageContainer');
         var image = document.createElement('img');
-        image.src = '/static/cremallera_opcion_h).png'; // Reemplaza con la ruta de tu imagen
+        image.src = '/static/cremallera_opcion_h%29.png'; // Reemplaza con la ruta de tu imagen
         image.style.width = '350px'; // Set the desired width
         image.style.height = '250px';
         
@@ -211,6 +211,11 @@ function myfunc(event)
         function addRowToTable(nombre, grupo, especialidad, fecha) 
         {
             var table = document.getElementById("dataTable");
+
+            if (!table) {
+                console.error("No se encontró la tabla con el id 'dataTable'");
+                return;
+            }
             var newRow = table.insertRow();
 
             var cell1 = newRow.insertCell();
