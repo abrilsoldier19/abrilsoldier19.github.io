@@ -426,3 +426,12 @@ body {
 #simulador iframe {
   border-radius: 10px;
 }
+
+.video-mecanismo {
+  width: 380px;
+  max-width: 100%;
+  height: auto;
+  border-radius: 10px;
+  box-shadow: 0 0 20px rgba(255, 255, 255, 0.35);
+  display: block;
+}
