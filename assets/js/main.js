@@ -15,6 +15,10 @@ function toggleSimulador(id, clase) {
 
   // Si NO estaba visible, lo mostramos
   if (!estaVisible) {
+    const iframe = actual.querySelector("iframe");
+    if (iframe && !iframe.getAttribute("src") && iframe.dataset.src) {
+      iframe.setAttribute("src", iframe.dataset.src);
+    }
     actual.style.display = "block";
   }
 }
@@ -213,7 +217,7 @@ function myfunc(event)
             var table = document.getElementById("dataTable");
 
             if (!table) return;
-            
+
             var newRow = table.insertRow();
 
             var cell1 = newRow.insertCell();
